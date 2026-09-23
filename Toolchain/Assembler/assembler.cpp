@@ -41,7 +41,7 @@ vector<string> fetch_file(string filename){
 }
 
 unordered_map<string, uint16_t> ram;
-
+unordered_map<string, uint16_t> labels_lookup;
 int main(){
     
     string filename, input;

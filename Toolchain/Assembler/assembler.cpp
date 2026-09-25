@@ -68,6 +68,8 @@ int main(){
         if(input == "help"){
             initial_syntax();
         }
+
+        
     }
     return 0;
 }

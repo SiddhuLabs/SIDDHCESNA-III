@@ -4,6 +4,8 @@
 #include <algorithm>
 #include <cctype>
 #include "shared.h"
+#include "Includes/parse.h"
+
 using namespace std;
 
 void trimLeading_spaces(string& input) {
@@ -17,12 +19,21 @@ uint16_t hextoint16(string s){
     return result;
 }
 
+
+#include <string>
+#include <unordered_map>
+#include <cstdint>
+
+
+
+
+
 void pass1(vector<string>& code){
     int line_num = 0; // added seprate line num for better debugging
     uint16_t instr_addr = 0; 
 
     for(int i = 0; i < code.size(); i++){
-        line_num++;
+        
         string line_content = code[i]; // copying the entire string at once instead of char by char in previous approach
 
         trimLeading_spaces(line_content);
@@ -89,6 +100,11 @@ void pass1(vector<string>& code){
                 label_name += line_content[idx];
                 idx++;
             };
+            // example:
+            // LUI r0, 0x00 -> instr_addr = 0; instr_addr++;
+            // LLI r0, 0x05 -> instr_addr = 1; instr_addr++;
+            // @loop -> instr_addr = 2; inst_addr++; now it points to the add instr exactly what wanted
+            // ADD r0, r1
 
             if(!label_name.empty()){
                 labels_lookup[label_name] = instr_addr;
@@ -100,11 +116,456 @@ void pass1(vector<string>& code){
             // we assume that its valid we will check if its not in pass2
             instr_addr++; 
         }
+
+        line_num++;
     }
-}
 
-void pass2(){
-
-    // machine code generation day 4 
     return;
 }
+
+void pass2(vector<string>& code){
+
+    // machine code generation day 4 
+    int instr_addr = 0;
+    int line_num = 0;
+
+    for(size_t i = 0; i < code.size(); i++){
+        line_num++;
+        string line_content = code[i];
+        trimLeading_spaces(line_content);
+
+        // for NOP and HALT;
+        if(line_content.rfind("HALT", 0) == 0){
+            for(size_t tempiterator = 4; tempiterator < line_content.size(); tempiterator++){
+                if(line_content[tempiterator] != ' ' && line_content[tempiterator] != '/t'){
+                    cerr << "unexpected argument at line " << line_num << '\n';
+                }
+            }
+
+            line_num++;
+            machine_code[instr_addr] = 55296; // opcode for HALT 
+            instr_addr++;
+        }
+
+        else if(line_content.rfind("NOP", 0) == 0){
+            for(size_t tempiterator = 3; tempiterator < line_content.size(); tempiterator++){
+                if(line_content[tempiterator] != ' ' && line_content[tempiterator] != '/t'){
+                    cerr << "unexpected argument at line " << line_num << '\n';
+                }
+            }
+
+            line_num++;
+            machine_code[instr_addr] = 0; // opcode for NOP 
+            instr_addr++;
+        }
+
+        // ALU Based ops
+
+        //ADD r0, r1
+
+        else if(line_content.rfind("ADD", 0) == 0){
+            string src1 = "";
+            string src2 = "";
+
+            bool reading_second = false;
+
+            for(int i = 3; i < line_content.size(); i++){
+                char ch = line_content[i];
+
+                if(ch == ','){
+                    reading_second = true;
+                    continue;
+                }
+
+                if(!isspace(ch) && ch != '/' ){ 
+                    if(!reading_second){
+                        src1 += ch;
+                    } 
+                    else {
+                        src2 += ch;
+                    }
+                } 
+                
+                else if(ch == '/') {
+                    break; // we hit a comment stop
+                }
+
+                else if(!isspace(ch)){
+                    cerr << "unexpected error at line " << line_num << '\n';
+                }
+            }
+
+            machine_code[instr_addr] = add(src1, src2);
+            instr_addr++;
+
+        }
+
+        else if(line_content.rfind("SUB", 0) == 0){
+            string src1 = "";
+            string src2 = "";
+            bool reading_second = false;
+
+            for(int i = 3; i < line_content.size(); i++){
+                char ch = line_content[i];
+
+                if(ch == ','){
+                    reading_second = true;
+                    continue;
+                }
+
+                if(!isspace(ch) && ch != '/' ){ 
+                    if(!reading_second){
+                        src1 += ch;
+                    }
+                    else {
+                        src2 += ch;
+                    }
+                } 
+                
+                else if(ch == '/') {
+                    break; 
+                }
+
+                else if(!isspace(ch)){
+                    cerr << "unexpected error at line " << line_num << '\n';
+                }
+
+            }
+
+            machine_code[instr_addr] = sub(src1, src2);
+            instr_addr++;
+
+        }
+
+        else if(line_content.rfind("MUL", 0) == 0){
+            string src1 = "";
+            string src2 = "";
+            bool reading_second = false;
+
+            for(int i = 3; i < line_content.size(); i++){
+                char ch = line_content[i];
+
+                if(ch == ','){
+                    reading_second = true;
+                    continue;
+                }
+
+                if(!isspace(ch) && ch != '/' ){ 
+                    if(!reading_second){
+                        src1 += ch;
+                    }
+                    else {
+                        src2 += ch;
+                    }
+                } 
+                
+                else if(ch == '/') {
+                    break; 
+                }
+
+                else if(!isspace(ch)){
+                    cerr << "unexpected error at line " << line_num << '\n';
+                }
+
+            }
+
+            machine_code[instr_addr] = mul(src1, src2);
+            instr_addr++;
+
+        }     
+
+
+        else if(line_content.rfind("DIV", 0) == 0){
+            string src1 = "";
+            string src2 = "";
+            bool reading_second = false;
+
+            for(int i = 3; i < line_content.size(); i++){
+                char ch = line_content[i];
+
+                if(ch == ','){
+                    reading_second = true;
+                    continue;
+                }
+
+                if(!isspace(ch) && ch != '/' ){ 
+                    if(!reading_second){
+                        src1 += ch;
+                    }
+                    else {
+                        src2 += ch;
+                    }
+                } 
+                
+                else if(ch == '/') {
+                    break; 
+                }
+
+                else if(!isspace(ch)){
+                    cerr << "unexpected error at line " << line_num << '\n';
+                }
+
+            }
+
+            machine_code[instr_addr] = div_instr(src1, src2);
+            instr_addr++;
+
+        }
+
+        else if(line_content.rfind("AND", 0) == 0){
+            string src1 = "";
+            string src2 = "";
+            bool reading_second = false;
+
+            for(int i = 3; i < line_content.size(); i++){
+                char ch = line_content[i];
+
+                if(ch == ','){
+                    reading_second = true;
+                    continue;
+                }
+
+                if(!isspace(ch) && ch != '/' ){ 
+                    if(!reading_second){
+                        src1 += ch;
+                    }
+                    else {
+                        src2 += ch;
+                    }
+                } 
+                
+                else if(ch == '/') {
+                    break; 
+                }
+
+                else if(!isspace(ch)){
+                    cerr << "unexpected error at line " << line_num << '\n';
+                }
+
+            }
+
+            machine_code[instr_addr] = and_instr(src1, src2);
+            instr_addr++;
+
+        }
+
+        else if(line_content.rfind("OR", 0) == 0){
+            string src1 = "";
+            string src2 = "";
+            bool reading_second = false;
+
+            for(int i = 2; i < line_content.size(); i++){
+                char ch = line_content[i];
+
+                if(ch == ','){
+                    reading_second = true;
+                    continue;
+                }
+
+                if(!isspace(ch) && ch != '/' ){ 
+                    if(!reading_second){
+                        src1 += ch;
+                    }
+                    else {
+                        src2 += ch;
+                    }
+                } 
+                
+                else if(ch == '/') {
+                    break; 
+                }
+
+                else if(!isspace(ch)){
+                    cerr << "unexpected error at line " << line_num << '\n';
+                }
+
+            }
+
+            machine_code[instr_addr] = or_instr(src1, src2);
+            instr_addr++;
+
+        }
+
+        else if(line_content.rfind("XOR", 0) == 0){
+            string src1 = "";
+            string src2 = "";
+            bool reading_second = false;
+
+            for(int i = 3; i < line_content.size(); i++){
+                char ch = line_content[i];
+
+                if(ch == ','){
+                    reading_second = true;
+                    continue;
+                }
+
+                if(!isspace(ch) && ch != '/' ){ 
+                    if(!reading_second){
+                        src1 += ch;
+                    }
+                    else {
+                        src2 += ch;
+                    }
+                } 
+                
+                else if(ch == '/') {
+                    break; 
+                }
+
+                else if(!isspace(ch)){
+                    cerr << "unexpected error at line " << line_num << '\n';
+                }
+
+            }
+
+            machine_code[instr_addr] = xor_instr(src1, src2);
+            instr_addr++;
+
+        }
+
+        else if(line_content.rfind("NOT", 0) == 0){
+            string src1 = "";
+
+            for(int i = 3; i < line_content.size(); i++){
+                char ch = line_content[i];
+
+
+
+                if(!isspace(ch) && ch != '/' ){ 
+                    src1 += ch;
+                } 
+                
+                else if(ch == '/') {
+                    break; 
+                }
+
+                else if(!isspace(ch)){
+                    cerr << "unexpected error at line " << line_num << '\n';
+                }
+
+            }
+
+            machine_code[instr_addr] = not_instr(src1);
+            instr_addr++;
+
+        }
+
+        else if(line_content.rfind("BSL", 0) == 0){
+            string src1 = "";
+            string src2 = "";
+            bool reading_second = false;
+
+            for(int i = 3; i < line_content.size(); i++){
+                char ch = line_content[i];
+
+                if(ch == ','){
+                    reading_second = true;
+                    continue;
+                }
+
+                if(!isspace(ch) && ch != '/' ){ 
+                    if(!reading_second){
+                        src1 += ch;
+                    }
+                    else {
+                        src2 += ch;
+                    }
+                } 
+                
+                else if(ch == '/') {
+                    break; 
+                }
+
+                else if(!isspace(ch)){
+                    cerr << "unexpected error at line " << line_num << '\n';
+                }
+
+            }
+
+            machine_code[instr_addr] = bsl(src1, src2);
+            instr_addr++;
+        }
+
+        else if(line_content.rfind("BSR", 0) == 0){
+            string src1 = "";
+            string src2 = "";
+            bool reading_second = false;
+
+            for(int i = 3; i < line_content.size(); i++){
+                char ch = line_content[i];
+
+                if(ch == ','){
+                    reading_second = true;
+                    continue;
+                }
+
+                if(!isspace(ch) && ch != '/' ){ 
+                    if(!reading_second){
+                        src1 += ch;
+                    }
+                    else {
+                        src2 += ch;
+                    }
+                } 
+                
+                else if(ch == '/') {
+                    break; 
+                }
+
+                else if(!isspace(ch)){
+                    cerr << "unexpected error at line " << line_num << '\n';
+                }
+
+            }
+
+            machine_code[instr_addr] = bsr(src1, src2);
+            instr_addr++;
+        }
+
+        else if(line_content.rfind("CMP", 0) == 0){
+            string src1 = "";
+            string src2 = "";
+            bool reading_second = false;
+
+            for(int i = 3; i < line_content.size(); i++){
+                char ch = line_content[i];
+
+                if(ch == ','){
+                    reading_second = true;
+                    continue;
+                }
+
+                if(!isspace(ch) && ch != '/' ){ 
+                    if(!reading_second){
+                        src1 += ch;
+                    }
+                    else {
+                        src2 += ch;
+                    }
+                } 
+                
+                else if(ch == '/') {
+                    break; 
+                }
+
+                else if(!isspace(ch)){
+                    cerr << "unexpected error at line " << line_num << '\n';
+                }
+
+            }
+
+            machine_code[instr_addr] = cmp(src1, src2);
+            instr_addr++;
+        }
+
+
+        line_num += 1;
+    }
+
+
+
+    return;
+}
+
+// its very big
+

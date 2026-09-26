@@ -20,5 +20,8 @@ extern uint16_t not_instr(string src);
 extern uint16_t bsl(string src, string amt);
 extern uint16_t bsr(string src, string amt);
 extern uint16_t cmp(string src1, string src2);
-
+extern uint16_t lui(string dest, uint16_t val);
+extern uint16_t lli(string dest, uint16_t val);
+extern uint16_t mov(string dest, string src);
+extern uint16_t lri(string dest, uint16_t val);
 #endif

@@ -558,8 +558,162 @@ void pass2(vector<string>& code){
             instr_addr++;
         }
 
-        
+        // Immediate and DATA movement
 
+        else if(line_content.rfind("LUI", 0) == 0){
+            string src1 = "";
+            string src2 = "";
+            bool reading_second = false;
+
+            for(int i = 3; i < line_content.size(); i++){
+                char ch = line_content[i];
+
+                if(ch == ','){
+                    reading_second = true;
+                    continue;
+                }
+
+                if(!isspace(ch) && ch != '/' ){ 
+                    if(!reading_second){
+                        src1 += ch;
+                    }
+                    else {
+                        src2 += ch;
+                    }
+                } 
+                
+                else if(ch == '/') {
+                    break; 
+                }
+
+                else if(!isspace(ch)){
+                    cerr << "unexpected error at line " << line_num << '\n';
+                }
+            }
+
+            if(stoi(src2) > 65535){
+                cerr << "uint16_t overflow at line num " << line_num << '\n';
+                break;
+            }
+
+            machine_code[instr_addr] = lui(src1, stoi(src2));
+            instr_addr++;
+        }
+
+        else if(line_content.rfind("LLI", 0) == 0){
+            string src1 = "";
+            string src2 = "";
+            bool reading_second = false;
+
+            for(int i = 3; i < line_content.size(); i++){
+                char ch = line_content[i];
+
+                if(ch == ','){
+                    reading_second = true;
+                    continue;
+                }
+
+                if(!isspace(ch) && ch != '/' ){ 
+                    if(!reading_second){
+                        src1 += ch;
+                    }
+                    else {
+                        src2 += ch;
+                    }
+                } 
+                
+                else if(ch == '/') {
+                    break; 
+                }
+
+                else if(!isspace(ch)){
+                    cerr << "unexpected error at line " << line_num << '\n';
+                }
+            }
+
+            if(stoi(src2) > 65535){
+                cerr << "uint16_t overflow at line num " << line_num << '\n';
+                break;
+            }
+
+            machine_code[instr_addr] = lli(src1, stoi(src2));
+            instr_addr++;
+        }
+        else if(line_content.rfind("LRI", 0) == 0){
+            string src1 = "";
+            string src2 = "";
+            bool reading_second = false;
+
+            for(int i = 3; i < line_content.size(); i++){
+                char ch = line_content[i];
+
+                if(ch == ','){
+                    reading_second = true;
+                    continue;
+                }
+
+                if(!isspace(ch) && ch != '/' ){ 
+                    if(!reading_second){
+                        src1 += ch;
+                    }
+                    else {
+                        src2 += ch;
+                    }
+                } 
+                
+                else if(ch == '/') {
+                    break; 
+                }
+
+                else if(!isspace(ch)){
+                    cerr << "unexpected error at line " << line_num << '\n';
+                }
+            }
+
+            if(stoi(src2) > 65535){
+                cerr << "uint16_t overflow at line num " << line_num << '\n';
+                break;
+            }
+
+            machine_code[instr_addr] = lri(src1, stoi(src2));
+            instr_addr++;
+        }
+
+        else if(line_content.rfind("MOV", 0) == 0){
+            string src1 = "";
+            string src2 = "";
+            bool reading_second = false;
+
+            for(int i = 3; i < line_content.size(); i++){
+                char ch = line_content[i];
+
+                if(ch == ','){
+                    reading_second = true;
+                    continue;
+                }
+
+                if(!isspace(ch) && ch != '/' ){ 
+                    if(!reading_second){
+                        src1 += ch;
+                    }
+                    else {
+                        src2 += ch;
+                    }
+                } 
+                
+                else if(ch == '/') {
+                    break; 
+                }
+
+                else if(!isspace(ch)){
+                    cerr << "unexpected error at line " << line_num << '\n';
+                }
+
+            }
+
+            machine_code[instr_addr] = mov(src1, src2);
+            instr_addr++;
+        }
 
         line_num += 1;
     }

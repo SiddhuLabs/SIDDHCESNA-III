@@ -26,21 +26,6 @@ unordered_map<string, uint16_t> reg_map = {
     {"r15", 15}
 };
 
-// return [5-bit opcode][4-bit src1][4-bit src2][3-bit unused]`
-
-#include <string>
-#include <cstdint>
-#include <unordered_map>
-#include "shared.h"
-
-using namespace std;
-
-unordered_map<string, uint16_t> reg_map = {
-    {"r0", 0},   {"r1", 1},   {"r2", 2},   {"r3", 3},
-    {"r4", 4},   {"r5", 5},   {"r6", 6},   {"r7", 7},
-    {"r8", 8},   {"r9", 9},   {"r10", 10}, {"r11", 11},
-    {"r12", 12}, {"r13", 13}, {"r14", 14}, {"r15", 15}
-};
 
 // ADD -> [00001][src1][src2][000]
 uint16_t add(string src1, string src2) {
@@ -137,4 +122,37 @@ uint16_t cmp(string src1, string src2) {
     uint16_t r2 = reg_map[src2];
     
     return (11 << 11) | (r1 << 7) | (r2 << 3);
+}
+
+// LUI -> [01100][reg_id][imm_7bit]
+uint16_t lui(string dest, uint16_t val) {
+
+    uint16_t reg_id = reg_map[dest];
+
+    return (12 << 11) | (reg_id << 7) | (val & 0x7F);
+}
+
+// LLI -> [01101][reg_id][imm_7bit]
+uint16_t lli(string dest, uint16_t val) {
+
+    uint16_t reg_id = reg_map[dest];
+
+    return (13 << 11) | (reg_id << 7) | (val & 0x7F);
+}
+
+// MOV -> [10110][dest_id][src_id][000]
+uint16_t mov(string dest, string src) {
+
+    uint16_t dest_id = reg_map[dest];
+    uint16_t src_id = reg_map[src];
+
+    return (22 << 11) | (dest_id << 7) | (src_id << 3);
+}
+
+// LRI -> [11100][reg_id][imm_2bit][00000]
+uint16_t lri(string dest, uint16_t val) {
+
+    uint16_t reg_id = reg_map[dest];
+    return (28 << 11) | (reg_id << 7) | ((val & 0x03) << 5);
+    
 }

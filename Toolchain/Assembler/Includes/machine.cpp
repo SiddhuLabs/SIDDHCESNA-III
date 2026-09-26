@@ -156,3 +156,4 @@ uint16_t lri(string dest, uint16_t val) {
     return (28 << 11) | (reg_id << 7) | ((val & 0x03) << 5);
     
 }
+

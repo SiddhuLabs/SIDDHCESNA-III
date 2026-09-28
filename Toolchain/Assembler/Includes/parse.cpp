@@ -137,25 +137,23 @@ void pass2(vector<string>& code){
         // for NOP and HALT;
         if(line_content.rfind("HALT", 0) == 0){
             for(size_t tempiterator = 4; tempiterator < line_content.size(); tempiterator++){
-                if(line_content[tempiterator] != ' ' && line_content[tempiterator] != '/t'){
+                if(line_content[tempiterator] != ' ' && line_content[tempiterator] != '\t'){
                     cerr << "unexpected argument at line " << line_num << '\n';
                 }
             }
 
-            line_num++;
-            machine_code[instr_addr] = 55296; // opcode for HALT 
+            machine_code[instr_addr] = halt(); // opcode for HALT 
             instr_addr++;
         }
 
         else if(line_content.rfind("NOP", 0) == 0){
             for(size_t tempiterator = 3; tempiterator < line_content.size(); tempiterator++){
-                if(line_content[tempiterator] != ' ' && line_content[tempiterator] != '/t'){
+                if(line_content[tempiterator] != ' ' && line_content[tempiterator] != '\t'){
                     cerr << "unexpected argument at line " << line_num << '\n';
                 }
             }
 
-            line_num++;
-            machine_code[instr_addr] = 0; // opcode for NOP 
+            machine_code[instr_addr] = nop(); // opcode for NOP 
             instr_addr++;
         }
 
@@ -712,6 +710,66 @@ void pass2(vector<string>& code){
             }
 
             machine_code[instr_addr] = mov(src1, src2);
+            instr_addr++;
+        }
+
+        else if(line_content.rfind("JMP", 0) == 0){
+            for(size_t tempiterator = 3; tempiterator < line_content.size(); tempiterator++){
+                if(line_content[tempiterator] != ' ' && line_content[tempiterator] != '/t'){
+                    cerr << "unexpected argument at line " << line_num << '\n';
+                }
+            }
+
+            line_num++;
+            machine_code[instr_addr] = jmp(); 
+            instr_addr++;
+        }
+
+        else if(line_content.rfind("JG", 0) == 0){
+            for(size_t tempiterator = 2; tempiterator < line_content.size(); tempiterator++){
+                if(line_content[tempiterator] != ' ' && line_content[tempiterator] != '/t'){
+                    cerr << "unexpected argument at line " << line_num << '\n';
+                }
+            }
+
+            line_num++;
+            machine_code[instr_addr] = jg(); 
+            instr_addr++;
+        }
+
+        else if(line_content.rfind("JS", 0) == 0){
+            for(size_t tempiterator = 2; tempiterator < line_content.size(); tempiterator++){
+                if(line_content[tempiterator] != ' ' && line_content[tempiterator] != '/t'){
+                    cerr << "unexpected argument at line " << line_num << '\n';
+                }
+            }
+
+            line_num++;
+            machine_code[instr_addr] = js(); 
+            instr_addr++;
+        }
+
+        else if(line_content.rfind("JO", 0) == 0){
+            for(size_t tempiterator = 2; tempiterator < line_content.size(); tempiterator++){
+                if(line_content[tempiterator] != ' ' && line_content[tempiterator] != '/t'){
+                    cerr << "unexpected argument at line " << line_num << '\n';
+                }
+            }
+
+            line_num++;
+            machine_code[instr_addr] = jo(); 
+            instr_addr++;
+        }
+
+        else if(line_content.rfind("JMP", 0) == 0){
+            for(size_t tempiterator = 3; tempiterator < line_content.size(); tempiterator++){
+                if(line_content[tempiterator] != ' ' && line_content[tempiterator] != '/t'){
+                    cerr << "unexpected argument at line " << line_num << '\n';
+                }
+            }
+
+            line_num++;
+            machine_code[instr_addr] = jvb(); 
             instr_addr++;
         }
 

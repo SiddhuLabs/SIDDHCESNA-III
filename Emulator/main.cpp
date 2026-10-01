@@ -59,5 +59,5 @@ int main() {
 }
 
 /* 
-g++ Emulator/main.cpp -lraylib -lGL -lm -lpthread -ldl -lrt -lX11 -o game && ./game
+g++ Emulator/main.cpp -lraylib -lGL -lm -lpthread -ldl -lrt -lX11 -o emulator && ./emulator
 */

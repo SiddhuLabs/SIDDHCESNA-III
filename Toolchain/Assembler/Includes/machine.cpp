@@ -26,6 +26,19 @@ unordered_map<string, uint16_t> reg_map = {
     {"r15", 15}
 };
 
+// HALT -> [11011][00000000000]
+uint16_t halt(){
+
+    return (27 << 11); 
+
+}
+
+// NOP -> [00000][00000000000]
+uint16_t nop(){
+
+    return 0;
+
+}
 
 // ADD -> [00001][src1][src2][000]
 uint16_t add(string src1, string src2) {
@@ -165,34 +178,63 @@ uint16_t jmp(){
 
 }
 
-// JG -> [01111][00000000000]
+// JZ -> [01111][00000000000]
 
-uint16_t jg(){
+uint16_t jz(){
 
     return (15 << 11);
 
 }
 
-// JS -> [10000][00000000000]
+// JG -> [10000][00000000000]
 
-uint16_t js(){
+uint16_t jg(){
 
-    return (17 << 11);
+    return (16 << 11);
 
 }
 
 // JS -> [10001][00000000000]
 
-uint16_t jo(){
-
-    return (18 << 11);
+uint16_t js(){
     
+    return (17 << 11);
+
 }
 
-// JS -> [10010][00000000000]
+// JO -> [10010][00000000000]
 
+uint16_t jo(){
+    
+    return (18 << 11);
+
+}
+
+// JVB -> [10011][00000000000]
 uint16_t jvb(){
 
     return (19 << 11);
+
+}
+
+// STR -> [10100][4-bit reg_id][0000000]
+uint16_t str(string src){
+
+    uint16_t reg_id = reg_map[src];
+    return (20 << 11) | ((reg_id & 0x0F) << 7);
+
+}
+
+// LOAD -> [10101][4-bit reg_id][0000000]
+uint16_t load(string dest){
+
+    uint16_t reg_id = reg_map[dest];
+    return (21 << 11) | ((reg_id & 0x0F) << 7);
+
+}
+
+uint16_t getpc(){
+
+    return (22 << 11);
     
 }

@@ -713,6 +713,8 @@ void pass2(vector<string>& code){
             instr_addr++;
         }
 
+        // for control flow and branching
+
         else if(line_content.rfind("JMP", 0) == 0){
             for(size_t tempiterator = 3; tempiterator < line_content.size(); tempiterator++){
                 if(line_content[tempiterator] != ' ' && line_content[tempiterator] != '/t'){
@@ -773,11 +775,60 @@ void pass2(vector<string>& code){
             instr_addr++;
         }
 
+        // for memory related operations 
+
+        else if(line_content.rfind("STR ", 0) == 0 || line_content == "STR"){
+            for(size_t tempiterator = 3; tempiterator < line_content.size(); tempiterator++){
+                if(line_content[tempiterator] != ' ' && line_content[tempiterator] != '\t'){
+                    cerr << "unexpected argument at line " << line_num << '\n';
+                }
+            }
+            
+            size_t i = 3;
+            while(i < line_content.size() && (line_content[i] == ' ' || line_content[i] == '\t')) i++;
+            string src_reg = "";
+            while(i < line_content.size() && line_content[i] != ' ' && line_content[i] != '\t') {
+                src_reg += line_content[i];
+                i++;
+            }
+
+            machine_code[instr_addr] = str(src_reg); 
+            instr_addr++;
+        }
+
+        else if(line_content.rfind("LOAD ", 0) == 0 || line_content == "LOAD"){
+            for(size_t tempiterator = 4; tempiterator < line_content.size(); tempiterator++){
+                if(line_content[tempiterator] != ' ' && line_content[tempiterator] != '\t'){
+                    cerr << "unexpected argument at line " << line_num << '\n';
+                }
+            }
+            
+            size_t i = 4;
+            while(i < line_content.size() && (line_content[i] == ' ' || line_content[i] == '\t')) i++;
+            string dest_reg = "";
+            while(i < line_content.size() && line_content[i] != ' ' && line_content[i] != '\t') {
+                dest_reg += line_content[i];
+                i++;
+            }
+
+            machine_code[instr_addr] = load(dest_reg); 
+            instr_addr++;
+        }
+
+        // GETPC
+        else if(line_content == "GETPC"){
+
+            machine_code[instr_addr] = getpc();
+            instr_addr++;
+
+        }
+
         line_num += 1;
+
     }
 
     return;
 }
 
-// its very big
+// done
 

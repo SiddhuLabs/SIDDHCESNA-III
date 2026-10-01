@@ -14,8 +14,8 @@ Instruction     ::= OpZero
                       | OpTwoReg
                       | OpRegImm
 
-OpZero          ::= 'NOP' | 'HALT' | 'JMP' | 'JZ' | 'JG' | 'JS' | 'JO' | 'JVB' | 'CALL' | 'RET'
-OpOneReg        ::= ('NOT' | 'STR' | 'LOAD' | 'PUSH' | 'POP') REGISTER
+OpZero          ::= 'NOP' | 'HALT' | 'JMP' | 'JZ' | 'JG' | 'JS' | 'JO' | 'JVB' 
+OpOneReg        ::= ('NOT' | 'STR' | 'LOAD' ) REGISTER
 OpTwoReg        ::= ('ADD' | 'SUB' | 'MUL' | 'DIV' | 'AND' | 'OR' | 'XOR' | 'BSL' | 'BSR' | 'CMP' | 'MOV') REGISTER ',' REGISTER
 OpRegImm        ::= ('LUI' | 'LLI' | 'LRI') REGISTER ',' NUMBER
 

@@ -264,36 +264,12 @@
 
 * **Binary:** `[10101][reg_id][0000000]`
 
-### 23: PUSH (Push onto Stack)
+### 22: GETPC (Get Program Counter val to r14)
 
-* **Description:** increments stack pointer `r14`, then saves `src` value at that RAM address.
-
-* **Format:** `[5-bit opcode][4-bit src][7-bit unused]`
-
-* **Binary:** `[10111][reg_id][0000000]`
-
-### 24: POP (Pop from Stack)
-
-* **Description:** Reads RAM value from stack pointer `r14` address into `dest`, then decrements `r14`.
-
-* **Format:** `[5-bit opcode][4-bit dest][7-bit unused]`
-
-* **Binary:** `[11000][reg_id][0000000]`
-
-### 25: CALL (Call MAR)
-
-* **Description:** Pushes the next sequential PC address onto the stack. Unconditionally branches to address inside `r15` (MAR).
+* **Description:** Reads Program Counter value and writes to `r14` (Stack pointer)
 
 * **Format:** `[5-bit opcode][11-bit unused]`
 
-* **Binary:** `[11001][00000000000]`
-
-### 26: RET (Return)
-
-* **Description:** Pops the top address value from stack (`r14`) and updates the PC.
-
-* **Format:** `[5-bit opcode][11-bit unused]`
-
-* **Binary:** `[11010][00000000000]`
+* **Binary** `[10110][00000000000]
 
 

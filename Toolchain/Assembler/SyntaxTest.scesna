@@ -1,0 +1,27 @@
+#define IMM 5
+NOP
+ADD r0, r1
+SUB r0, r1
+MUL r0, r1
+DIV r0, r1
+AND r0, r1
+OR r0, r1
+XOR r0, r1
+NOT r0
+BSL r0, r1
+BSR r0, r1
+CMP r0, r1
+LUI r0, IMM
+LLI r0, IMM
+LRI r0, IMM
+MOV r0, r1
+JMP
+JZ
+JG
+JS
+JO
+JVB
+STR r0
+LOAD r0
+GETPC
+HALT

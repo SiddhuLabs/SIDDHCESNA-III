@@ -1,0 +1,20 @@
+#define val 100
+#define incrementer 1
+
+LRI r0, val // no need to do this cause 100 can fit in lower bits too
+LUI r0, val 
+LLI r0, val 
+
+LLI r1, incrementer
+
+LUI mar @loop
+LLI mar @loop
+LRI mar @loop
+
+@loop   
+    ADD r0, r1
+    JMP // jumps to mar
+    // hihi infinite loop 
+
+
+HALT

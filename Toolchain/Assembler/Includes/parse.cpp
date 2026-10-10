@@ -3,84 +3,97 @@
 #include <string>
 #include <algorithm>
 #include <cctype>
+#include <sstream>
+#include <stdexcept>
 #include "shared.h"
 #include "Includes/parse.h"
 
 using namespace std;
 
-void trimLeading_spaces(string& input) {
-    input.erase(input.begin(), find_if(input.begin(), input.end(), [](unsigned char ch) {
-        return !isspace(ch);
-    }));
+
+void trimLeading_spaces(string &input)
+{
+    input.erase(input.begin(), find_if(input.begin(), input.end(), [](unsigned char ch)
+                                       { return !isspace(ch); }));
 }
 
-uint16_t hextoint16(string s){
-    int16_t result = static_cast<int16_t>(std::stoi(s, nullptr, 16));    
+uint16_t hextoint16(string s)
+{
+    int16_t result = static_cast<int16_t>(std::stoi(s, nullptr, 16));
     return result;
 }
 
+bool parseImmediate(const string &token, uint16_t &value) {
+    if (token.empty() || token[0] == '-') {
+        return false;
+    }
 
-#include <string>
-#include <unordered_map>
-#include <cstdint>
+    auto constant = constants_lookup.find(token);
+    if (constant != constants_lookup.end()) {
+        value = constant->second;
+        return true;
+    }
 
+    try {
+        size_t parsed_length = 0;
+        int base = token.size() > 2 && token[0] == '0' && (token[1] == 'x' || token[1] == 'X') ? 16 : 10;
+        unsigned long parsed_value = std::stoul(token, &parsed_length, base);
+        if (parsed_length != token.size() || parsed_value > 65535) {
+            return false;
+        }
+        value = static_cast<uint16_t>(parsed_value);
+        return true;
+    }
+    catch (const std::invalid_argument &) {
+        return false;
+    }
+    catch (const std::out_of_range &) {
+        return false;
+    }
+}
 
+bool error_detected = false;
+int label_count = 0;
+int instr_addr = 0;
 
+void pass1(vector<string> &code)
+{
+    int line_num = 0;
+    ::instr_addr = 0;
+    label_count = 0;
+    constants_lookup.clear();
 
+    for (size_t i = 0; i < code.size(); i++)
+    {
 
-void pass1(vector<string>& code){
-    int line_num = 0; // added seprate line num for better debugging
-    uint16_t instr_addr = 0; 
-
-    for(int i = 0; i < code.size(); i++){
-        
         string line_content = code[i]; // copying the entire string at once instead of char by char in previous approach
 
         trimLeading_spaces(line_content);
 
-        if (line_content.empty() || line_content.rfind("//", 0) == 0) {
+        if (line_content.empty() || line_content.rfind("//", 0) == 0)
+        {
             continue;
         }
 
+        if (line_content.rfind("#define", 0) == 0 &&
+            (line_content.size() == 7 || isspace(static_cast<unsigned char>(line_content[7]))))
+        {
+            istringstream definition(line_content.substr(7));
+            string identifier, value_token;
+            uint16_t value;
 
-        if(line_content.rfind("#define", 0) == 0){
-            size_t tempiterator = 7;
-            string identifier, num;
-            uint16_t number;
-            
-            while(tempiterator < line_content.size()){
-                if(line_content[tempiterator] == ' '){
-                    break; // basecase
-                }
-
-                if(isalnum(line_content[tempiterator]) || line_content[tempiterator] == '_'){
-                    identifier += line_content[tempiterator];
-                    tempiterator++;
-                }
-                else{
-                    cerr << "expected 'identifier' at line number " << line_num << "\n";
-                    break;
-                }
+            if (!(definition >> identifier >> value_token) ||
+                identifier.empty() ||
+                !(isalpha(static_cast<unsigned char>(identifier[0])) || identifier[0] == '_') ||
+                !all_of(identifier.begin() + 1, identifier.end(), [](unsigned char ch) {
+                    return isalnum(ch) || ch == '_';
+                }) ||
+                !parseImmediate(value_token, value)) {
+                cerr << ANSI_RED << "invalid #define at line " << i + 1 << ANSI_RESET << '\n';
+                error_detected = true;
             }
-
-            // Clean up spaces before reading the value number
-            while(tempiterator < line_content.size() && isspace(line_content[tempiterator])) {
-                tempiterator++;
-            }
-
-            while(tempiterator < line_content.size()){
-                if(isalnum(line_content[tempiterator])){
-                    num += line_content[tempiterator];
-                    tempiterator++;
-                }
-                else {
-                    break; // stop at spaces
-                }
-            }
-
-            if (!num.empty()) {
-                number = hextoint16(num);
-
+            else {
+                constants_lookup[identifier] = value;
             }
         }
 
@@ -88,33 +101,37 @@ void pass1(vector<string>& code){
         // lables are like block of re usable code not exactly functions but you can jump to it anytime
         // example
         // @loop LOAD 8, r1 -> the instruction below it have a address in instr memory we will set the program counter value to the value of label which will be calcualted during the assembly means in pass 1 so we will jump to that address uncoditionally
-        // 
+        //
         // LOAD 1, r0
         // ADD r1, r0, r1
 
-        else if(line_content.rfind("@", 0) == 0){
+        else if (line_content.rfind("@", 0) == 0)
+        {
             string label_name = "";
             size_t idx = 1;
 
-            while(idx < line_content.size() && !isspace(line_content[idx]) && line_content[idx] != '/') {
+            while (idx < line_content.size() && !isspace(line_content[idx]) && line_content[idx] != '/')
+            {
                 label_name += line_content[idx];
                 idx++;
             };
             // example:
-            // LUI r0, 0x00 -> instr_addr = 0; instr_addr++;
-            // LLI r0, 0x05 -> instr_addr = 1; instr_addr++;
+            // LUI r0, 0x00 -> instr_addr = 0; ::instr_addr++;
+            // LLI r0, 0x05 -> instr_addr = 1; ::instr_addr++;
             // @loop -> instr_addr = 2; inst_addr++; now it points to the add instr exactly what wanted
             // ADD r0, r1
 
-            if(!label_name.empty()){
-                labels_lookup[label_name] = instr_addr;
+            if (!label_name.empty())
+            {
+                labels_lookup[label_name] = ::instr_addr;
+                label_count++;
             }
-            
         }
 
-        else {
+        else
+        {
             // we assume that its valid we will check if its not in pass2
-            instr_addr++; 
+            ::instr_addr++;
         }
 
         line_num++;
@@ -123,712 +140,866 @@ void pass1(vector<string>& code){
     return;
 }
 
-void pass2(vector<string>& code){
-
-    // machine code generation day 4 
-    int instr_addr = 0;
+void pass2(vector<string> &code)
+{
     int line_num = 0;
+    ::instr_addr = 0;
 
-    for(size_t i = 0; i < code.size(); i++){
+    for (size_t i = 0; i < code.size(); i++)
+    {
         line_num++;
         string line_content = code[i];
         trimLeading_spaces(line_content);
 
         // for NOP and HALT;
-        if(line_content.rfind("HALT", 0) == 0){
-            for(size_t tempiterator = 4; tempiterator < line_content.size(); tempiterator++){
-                if(line_content[tempiterator] != ' ' && line_content[tempiterator] != '\t'){
-                    cerr << "unexpected argument at line " << line_num << '\n';
+        if (line_content.rfind("HALT", 0) == 0)
+        {
+            for (size_t tempiterator = 4; tempiterator < line_content.size(); tempiterator++)
+            {
+                if (line_content[tempiterator] != ' ' && line_content[tempiterator] != '\t')
+                {
+                    cerr << ANSI_RED << "unexpected argument at line " << line_num << ANSI_RESET << '\n';
+                    error_detected = true;
                 }
             }
 
-            machine_code[instr_addr] = halt(); // opcode for HALT 
-            instr_addr++;
+            machine_code[::instr_addr] = halt();
+            ::instr_addr++;
         }
 
-        else if(line_content.rfind("NOP", 0) == 0){
-            for(size_t tempiterator = 3; tempiterator < line_content.size(); tempiterator++){
-                if(line_content[tempiterator] != ' ' && line_content[tempiterator] != '\t'){
-                    cerr << "unexpected argument at line " << line_num << '\n';
+        else if (line_content.rfind("NOP", 0) == 0)
+        {
+            for (size_t tempiterator = 3; tempiterator < line_content.size(); tempiterator++)
+            {
+                if (line_content[tempiterator] != ' ' && line_content[tempiterator] != '\t')
+                {
+                    cerr << ANSI_RED << "unexpected argument at line " << line_num << ANSI_RESET << '\n';
+                    error_detected = true;
                 }
             }
 
-            machine_code[instr_addr] = nop(); // opcode for NOP 
-            instr_addr++;
+            machine_code[::instr_addr] = nop();
+            ::instr_addr++;
         }
 
         // ALU Based ops
 
-        //ADD r0, r1
+        // ADD r0, r1
 
-        else if(line_content.rfind("ADD", 0) == 0){
+        else if (line_content.rfind("ADD", 0) == 0)
+        {
             string src1 = "";
             string src2 = "";
 
             bool reading_second = false;
 
-            for(int i = 3; i < line_content.size(); i++){
+            for (int i = 3; i < line_content.size(); i++)
+            {
                 char ch = line_content[i];
 
-                if(ch == ','){
+                if (ch == ',')
+                {
                     reading_second = true;
                     continue;
                 }
 
-                if(!isspace(ch) && ch != '/' ){ 
-                    if(!reading_second){
+                if (!isspace(ch) && ch != '/')
+                {
+                    if (!reading_second)
+                    {
                         src1 += ch;
-                    } 
-                    else {
+                    }
+                    else
+                    {
                         src2 += ch;
                     }
-                } 
-                
-                else if(ch == '/') {
+                }
+
+                else if (ch == '/')
+                {
                     break; // we hit a comment stop
                 }
 
-                else if(!isspace(ch)){
-                    cerr << "unexpected error at line " << line_num << '\n';
+                else if (!isspace(ch))
+                {
+                    cerr << ANSI_RED << "unexpected error at line " << line_num << ANSI_RESET << '\n';
+                    error_detected = true;
                 }
             }
 
-            machine_code[instr_addr] = add(src1, src2);
-            instr_addr++;
-
+            machine_code[::instr_addr] = add(src1, src2);
+            ::instr_addr++;
         }
 
-        else if(line_content.rfind("SUB", 0) == 0){
+        else if (line_content.rfind("SUB", 0) == 0)
+        {
             string src1 = "";
             string src2 = "";
             bool reading_second = false;
 
-            for(int i = 3; i < line_content.size(); i++){
+            for (int i = 3; i < line_content.size(); i++)
+            {
                 char ch = line_content[i];
 
-                if(ch == ','){
+                if (ch == ',')
+                {
                     reading_second = true;
                     continue;
                 }
 
-                if(!isspace(ch) && ch != '/' ){ 
-                    if(!reading_second){
+                if (!isspace(ch) && ch != '/')
+                {
+                    if (!reading_second)
+                    {
                         src1 += ch;
                     }
-                    else {
+                    else
+                    {
                         src2 += ch;
                     }
-                } 
-                
-                else if(ch == '/') {
-                    break; 
                 }
 
-                else if(!isspace(ch)){
-                    cerr << "unexpected error at line " << line_num << '\n';
+                else if (ch == '/')
+                {
+                    break;
                 }
 
+                else if (!isspace(ch))
+                {
+                    cerr << ANSI_RED << "unexpected error at line " << line_num << ANSI_RESET << '\n';
+                    error_detected = true;
+                }
             }
 
-            machine_code[instr_addr] = sub(src1, src2);
-            instr_addr++;
-
+            machine_code[::instr_addr] = sub(src1, src2);
+            ::instr_addr++;
         }
 
-        else if(line_content.rfind("MUL", 0) == 0){
+        else if (line_content.rfind("MUL", 0) == 0)
+        {
             string src1 = "";
             string src2 = "";
             bool reading_second = false;
 
-            for(int i = 3; i < line_content.size(); i++){
+            for (int i = 3; i < line_content.size(); i++)
+            {
                 char ch = line_content[i];
 
-                if(ch == ','){
+                if (ch == ',')
+                {
                     reading_second = true;
                     continue;
                 }
 
-                if(!isspace(ch) && ch != '/' ){ 
-                    if(!reading_second){
+                if (!isspace(ch) && ch != '/')
+                {
+                    if (!reading_second)
+                    {
                         src1 += ch;
                     }
-                    else {
+                    else
+                    {
                         src2 += ch;
                     }
-                } 
-                
-                else if(ch == '/') {
-                    break; 
                 }
 
-                else if(!isspace(ch)){
-                    cerr << "unexpected error at line " << line_num << '\n';
+                else if (ch == '/')
+                {
+                    break;
                 }
 
+                else if (!isspace(ch))
+                {
+                    cerr << ANSI_RED << "unexpected error at line " << line_num << ANSI_RESET << '\n';
+                    error_detected = true;
+                }
             }
 
-            machine_code[instr_addr] = mul(src1, src2);
-            instr_addr++;
+            machine_code[::instr_addr] = mul(src1, src2);
+            ::instr_addr++;
+        }
 
-        }     
-
-
-        else if(line_content.rfind("DIV", 0) == 0){
+        else if (line_content.rfind("DIV", 0) == 0)
+        {
             string src1 = "";
             string src2 = "";
             bool reading_second = false;
 
-            for(int i = 3; i < line_content.size(); i++){
+            for (int i = 3; i < line_content.size(); i++)
+            {
                 char ch = line_content[i];
 
-                if(ch == ','){
+                if (ch == ',')
+                {
                     reading_second = true;
                     continue;
                 }
 
-                if(!isspace(ch) && ch != '/' ){ 
-                    if(!reading_second){
+                if (!isspace(ch) && ch != '/')
+                {
+                    if (!reading_second)
+                    {
                         src1 += ch;
                     }
-                    else {
+                    else
+                    {
                         src2 += ch;
                     }
-                } 
-                
-                else if(ch == '/') {
-                    break; 
                 }
 
-                else if(!isspace(ch)){
-                    cerr << "unexpected error at line " << line_num << '\n';
+                else if (ch == '/')
+                {
+                    break;
                 }
 
+                else if (!isspace(ch))
+                {
+                    cerr << ANSI_RED << "unexpected error at line " << line_num << ANSI_RESET << '\n';
+                    error_detected = true;
+                }
             }
 
-            machine_code[instr_addr] = div_instr(src1, src2);
-            instr_addr++;
-
+            machine_code[::instr_addr] = div_instr(src1, src2);
+            ::instr_addr++;
         }
 
-        else if(line_content.rfind("AND", 0) == 0){
+        else if (line_content.rfind("AND", 0) == 0)
+        {
             string src1 = "";
             string src2 = "";
             bool reading_second = false;
 
-            for(int i = 3; i < line_content.size(); i++){
+            for (int i = 3; i < line_content.size(); i++)
+            {
                 char ch = line_content[i];
 
-                if(ch == ','){
+                if (ch == ',')
+                {
                     reading_second = true;
                     continue;
                 }
 
-                if(!isspace(ch) && ch != '/' ){ 
-                    if(!reading_second){
+                if (!isspace(ch) && ch != '/')
+                {
+                    if (!reading_second)
+                    {
                         src1 += ch;
                     }
-                    else {
+                    else
+                    {
                         src2 += ch;
                     }
-                } 
-                
-                else if(ch == '/') {
-                    break; 
                 }
 
-                else if(!isspace(ch)){
-                    cerr << "unexpected error at line " << line_num << '\n';
+                else if (ch == '/')
+                {
+                    break;
                 }
 
+                else if (!isspace(ch))
+                {
+                    cerr << ANSI_RED << "unexpected error at line " << line_num << ANSI_RESET << '\n';
+                    error_detected = true;
+                }
             }
 
-            machine_code[instr_addr] = and_instr(src1, src2);
-            instr_addr++;
-
+            machine_code[::instr_addr] = and_instr(src1, src2);
+            ::instr_addr++;
         }
 
-        else if(line_content.rfind("OR", 0) == 0){
+        else if (line_content.rfind("OR", 0) == 0)
+        {
             string src1 = "";
             string src2 = "";
             bool reading_second = false;
 
-            for(int i = 2; i < line_content.size(); i++){
+            for (int i = 2; i < line_content.size(); i++)
+            {
                 char ch = line_content[i];
 
-                if(ch == ','){
+                if (ch == ',')
+                {
                     reading_second = true;
                     continue;
                 }
 
-                if(!isspace(ch) && ch != '/' ){ 
-                    if(!reading_second){
+                if (!isspace(ch) && ch != '/')
+                {
+                    if (!reading_second)
+                    {
                         src1 += ch;
                     }
-                    else {
+                    else
+                    {
                         src2 += ch;
                     }
-                } 
-                
-                else if(ch == '/') {
-                    break; 
                 }
 
-                else if(!isspace(ch)){
-                    cerr << "unexpected error at line " << line_num << '\n';
+                else if (ch == '/')
+                {
+                    break;
                 }
 
+                else if (!isspace(ch))
+                {
+                    cerr << ANSI_RED << "unexpected error at line " << line_num << ANSI_RESET << '\n';
+                    error_detected = true;
+                }
             }
 
-            machine_code[instr_addr] = or_instr(src1, src2);
-            instr_addr++;
-
+            machine_code[::instr_addr] = or_instr(src1, src2);
+            ::instr_addr++;
         }
 
-        else if(line_content.rfind("XOR", 0) == 0){
+        else if (line_content.rfind("XOR", 0) == 0)
+        {
             string src1 = "";
             string src2 = "";
             bool reading_second = false;
 
-            for(int i = 3; i < line_content.size(); i++){
+            for (int i = 3; i < line_content.size(); i++)
+            {
                 char ch = line_content[i];
 
-                if(ch == ','){
+                if (ch == ',')
+                {
                     reading_second = true;
                     continue;
                 }
 
-                if(!isspace(ch) && ch != '/' ){ 
-                    if(!reading_second){
+                if (!isspace(ch) && ch != '/')
+                {
+                    if (!reading_second)
+                    {
                         src1 += ch;
                     }
-                    else {
+                    else
+                    {
                         src2 += ch;
                     }
-                } 
-                
-                else if(ch == '/') {
-                    break; 
                 }
 
-                else if(!isspace(ch)){
-                    cerr << "unexpected error at line " << line_num << '\n';
+                else if (ch == '/')
+                {
+                    break;
                 }
 
+                else if (!isspace(ch))
+                {
+                    cerr << ANSI_RED << "unexpected error at line " << line_num << ANSI_RESET << '\n';
+                    error_detected = true;
+                }
             }
 
-            machine_code[instr_addr] = xor_instr(src1, src2);
-            instr_addr++;
-
+            machine_code[::instr_addr] = xor_instr(src1, src2);
+            ::instr_addr++;
         }
 
-        else if(line_content.rfind("NOT", 0) == 0){
+        else if (line_content.rfind("NOT", 0) == 0)
+        {
             string src1 = "";
 
-            for(int i = 3; i < line_content.size(); i++){
+            for (int i = 3; i < line_content.size(); i++)
+            {
                 char ch = line_content[i];
 
-
-
-                if(!isspace(ch) && ch != '/' ){ 
+                if (!isspace(ch) && ch != '/')
+                {
                     src1 += ch;
-                } 
-                
-                else if(ch == '/') {
-                    break; 
                 }
 
-                else if(!isspace(ch)){
-                    cerr << "unexpected error at line " << line_num << '\n';
+                else if (ch == '/')
+                {
+                    break;
                 }
 
+                else if (!isspace(ch))
+                {
+                    cerr << ANSI_RED << "unexpected error at line " << line_num << ANSI_RESET << '\n';
+                    error_detected = true;
+                }
             }
 
-            machine_code[instr_addr] = not_instr(src1);
-            instr_addr++;
-
+            machine_code[::instr_addr] = not_instr(src1);
+            ::instr_addr++;
         }
 
-        else if(line_content.rfind("BSL", 0) == 0){
+        else if (line_content.rfind("BSL", 0) == 0)
+        {
             string src1 = "";
             string src2 = "";
             bool reading_second = false;
 
-            for(int i = 3; i < line_content.size(); i++){
+            for (int i = 3; i < line_content.size(); i++)
+            {
                 char ch = line_content[i];
 
-                if(ch == ','){
+                if (ch == ',')
+                {
                     reading_second = true;
                     continue;
                 }
 
-                if(!isspace(ch) && ch != '/' ){ 
-                    if(!reading_second){
+                if (!isspace(ch) && ch != '/')
+                {
+                    if (!reading_second)
+                    {
                         src1 += ch;
                     }
-                    else {
+                    else
+                    {
                         src2 += ch;
                     }
-                } 
-                
-                else if(ch == '/') {
-                    break; 
                 }
 
-                else if(!isspace(ch)){
-                    cerr << "unexpected error at line " << line_num << '\n';
+                else if (ch == '/')
+                {
+                    break;
                 }
 
+                else if (!isspace(ch))
+                {
+                    cerr << ANSI_RED << "unexpected error at line " << line_num << ANSI_RESET << '\n';
+                    error_detected = true;
+                }
             }
 
-            machine_code[instr_addr] = bsl(src1, src2);
-            instr_addr++;
+            machine_code[::instr_addr] = bsl(src1, src2);
+            ::instr_addr++;
         }
 
-        else if(line_content.rfind("BSR", 0) == 0){
+        else if (line_content.rfind("BSR", 0) == 0)
+        {
             string src1 = "";
             string src2 = "";
             bool reading_second = false;
 
-            for(int i = 3; i < line_content.size(); i++){
+            for (int i = 3; i < line_content.size(); i++)
+            {
                 char ch = line_content[i];
 
-                if(ch == ','){
+                if (ch == ',')
+                {
                     reading_second = true;
                     continue;
                 }
 
-                if(!isspace(ch) && ch != '/' ){ 
-                    if(!reading_second){
+                if (!isspace(ch) && ch != '/')
+                {
+                    if (!reading_second)
+                    {
                         src1 += ch;
                     }
-                    else {
+                    else
+                    {
                         src2 += ch;
                     }
-                } 
-                
-                else if(ch == '/') {
-                    break; 
                 }
 
-                else if(!isspace(ch)){
-                    cerr << "unexpected error at line " << line_num << '\n';
+                else if (ch == '/')
+                {
+                    break;
                 }
 
+                else if (!isspace(ch))
+                {
+                    cerr << ANSI_RED << "unexpected error at line " << line_num << ANSI_RESET << '\n';
+                    error_detected = true;
+                }
             }
 
-            machine_code[instr_addr] = bsr(src1, src2);
-            instr_addr++;
+            machine_code[::instr_addr] = bsr(src1, src2);
+            ::instr_addr++;
         }
 
-        else if(line_content.rfind("CMP", 0) == 0){
+        else if (line_content.rfind("CMP", 0) == 0)
+        {
             string src1 = "";
             string src2 = "";
             bool reading_second = false;
 
-            for(int i = 3; i < line_content.size(); i++){
+            for (int i = 3; i < line_content.size(); i++)
+            {
                 char ch = line_content[i];
 
-                if(ch == ','){
+                if (ch == ',')
+                {
                     reading_second = true;
                     continue;
                 }
 
-                if(!isspace(ch) && ch != '/' ){ 
-                    if(!reading_second){
+                if (!isspace(ch) && ch != '/')
+                {
+                    if (!reading_second)
+                    {
                         src1 += ch;
                     }
-                    else {
+                    else
+                    {
                         src2 += ch;
                     }
-                } 
-                
-                else if(ch == '/') {
-                    break; 
                 }
 
-                else if(!isspace(ch)){
-                    cerr << "unexpected error at line " << line_num << '\n';
+                else if (ch == '/')
+                {
+                    break;
                 }
 
+                else if (!isspace(ch))
+                {
+                    cerr << ANSI_RED << "unexpected error at line " << line_num << ANSI_RESET << '\n';
+                    error_detected = true;
+                }
             }
 
-            machine_code[instr_addr] = cmp(src1, src2);
-            instr_addr++;
+            machine_code[::instr_addr] = cmp(src1, src2);
+            ::instr_addr++;
         }
 
         // Immediate and DATA movement
 
-        else if(line_content.rfind("LUI", 0) == 0){
+        else if (line_content.rfind("LUI", 0) == 0)
+        {
             string src1 = "";
             string src2 = "";
             bool reading_second = false;
 
-            for(int i = 3; i < line_content.size(); i++){
+            for (int i = 3; i < line_content.size(); i++)
+            {
                 char ch = line_content[i];
 
-                if(ch == ','){
+                if (ch == ',')
+                {
                     reading_second = true;
                     continue;
                 }
 
-                if(!isspace(ch) && ch != '/' ){ 
-                    if(!reading_second){
+                if (!isspace(ch) && ch != '/')
+                {
+                    if (!reading_second)
+                    {
                         src1 += ch;
                     }
-                    else {
+                    else
+                    {
                         src2 += ch;
                     }
-                } 
-                
-                else if(ch == '/') {
-                    break; 
                 }
 
-                else if(!isspace(ch)){
-                    cerr << "unexpected error at line " << line_num << '\n';
+                else if (ch == '/')
+                {
+                    break;
+                }
+
+                else if (!isspace(ch))
+                {
+                    cerr << ANSI_RED << "unexpected error at line " << line_num << ANSI_RESET << '\n';
+                    error_detected = true;
                 }
             }
 
-            if(stoi(src2) > 65535){
-                cerr << "uint16_t overflow at line num " << line_num << '\n';
-                break;
+            uint16_t immediate;
+            if (!parseImmediate(src2, immediate))
+            {
+                cerr << ANSI_RED << "invalid immediate or undefined constant at line " << line_num << ANSI_RESET << '\n';
+                error_detected = true;
             }
-
-            machine_code[instr_addr] = lui(src1, stoi(src2));
-            instr_addr++;
+            else {
+                machine_code[::instr_addr] = lui(src1, immediate);
+            }
+            ::instr_addr++;
         }
 
-        else if(line_content.rfind("LLI", 0) == 0){
+        else if (line_content.rfind("LLI", 0) == 0)
+        {
             string src1 = "";
             string src2 = "";
             bool reading_second = false;
 
-            for(int i = 3; i < line_content.size(); i++){
+            for (int i = 3; i < line_content.size(); i++)
+            {
                 char ch = line_content[i];
 
-                if(ch == ','){
+                if (ch == ',')
+                {
                     reading_second = true;
                     continue;
                 }
 
-                if(!isspace(ch) && ch != '/' ){ 
-                    if(!reading_second){
+                if (!isspace(ch) && ch != '/')
+                {
+                    if (!reading_second)
+                    {
                         src1 += ch;
                     }
-                    else {
+                    else
+                    {
                         src2 += ch;
                     }
-                } 
-                
-                else if(ch == '/') {
-                    break; 
                 }
 
-                else if(!isspace(ch)){
-                    cerr << "unexpected error at line " << line_num << '\n';
+                else if (ch == '/')
+                {
+                    break;
+                }
+
+                else if (!isspace(ch))
+                {
+                    cerr << ANSI_RED << "unexpected error at line " << line_num << ANSI_RESET << '\n';
+                    error_detected = true;
                 }
             }
 
-            if(stoi(src2) > 65535){
-                cerr << "uint16_t overflow at line num " << line_num << '\n';
-                break;
+            uint16_t immediate;
+            if (!parseImmediate(src2, immediate))
+            {
+                cerr << ANSI_RED << "invalid immediate or undefined constant at line " << line_num << ANSI_RESET << '\n';
+                error_detected = true;
             }
-
-            machine_code[instr_addr] = lli(src1, stoi(src2));
-            instr_addr++;
+            else {
+                machine_code[::instr_addr] = lli(src1, immediate);
+            }
+            ::instr_addr++;
         }
-        else if(line_content.rfind("LRI", 0) == 0){
+        else if (line_content.rfind("LRI", 0) == 0)
+        {
             string src1 = "";
             string src2 = "";
             bool reading_second = false;
 
-            for(int i = 3; i < line_content.size(); i++){
+            for (int i = 3; i < line_content.size(); i++)
+            {
                 char ch = line_content[i];
 
-                if(ch == ','){
+                if (ch == ',')
+                {
                     reading_second = true;
                     continue;
                 }
 
-                if(!isspace(ch) && ch != '/' ){ 
-                    if(!reading_second){
+                if (!isspace(ch) && ch != '/')
+                {
+                    if (!reading_second)
+                    {
                         src1 += ch;
                     }
-                    else {
+                    else
+                    {
                         src2 += ch;
                     }
-                } 
-                
-                else if(ch == '/') {
-                    break; 
                 }
 
-                else if(!isspace(ch)){
-                    cerr << "unexpected error at line " << line_num << '\n';
+                else if (ch == '/')
+                {
+                    break;
+                }
+
+                else if (!isspace(ch))
+                {
+                    cerr << ANSI_RED << "unexpected error at line " << line_num << ANSI_RESET << '\n';
+                    error_detected = true;
                 }
             }
 
-            if(stoi(src2) > 65535){
-                cerr << "uint16_t overflow at line num " << line_num << '\n';
-                break;
+            uint16_t immediate;
+            if (!parseImmediate(src2, immediate))
+            {
+                cerr << ANSI_RED << "invalid immediate or undefined constant at line " << line_num << ANSI_RESET << '\n';
+                error_detected = true;
             }
-
-            machine_code[instr_addr] = lri(src1, stoi(src2));
-            instr_addr++;
+            else {
+                machine_code[::instr_addr] = lri(src1, immediate);
+            }
+            ::instr_addr++;
         }
 
-        else if(line_content.rfind("MOV", 0) == 0){
+        else if (line_content.rfind("MOV", 0) == 0)
+        {
             string src1 = "";
             string src2 = "";
             bool reading_second = false;
 
-            for(int i = 3; i < line_content.size(); i++){
+            for (int i = 3; i < line_content.size(); i++)
+            {
                 char ch = line_content[i];
 
-                if(ch == ','){
+                if (ch == ',')
+                {
                     reading_second = true;
                     continue;
                 }
 
-                if(!isspace(ch) && ch != '/' ){ 
-                    if(!reading_second){
+                if (!isspace(ch) && ch != '/')
+                {
+                    if (!reading_second)
+                    {
                         src1 += ch;
                     }
-                    else {
+                    else
+                    {
                         src2 += ch;
                     }
-                } 
-                
-                else if(ch == '/') {
-                    break; 
                 }
 
-                else if(!isspace(ch)){
-                    cerr << "unexpected error at line " << line_num << '\n';
+                else if (ch == '/')
+                {
+                    break;
                 }
 
+                else if (!isspace(ch))
+                {
+                    cerr << ANSI_RED << "unexpected error at line " << line_num << ANSI_RESET << '\n';
+                    error_detected = true;
+                }
             }
 
-            machine_code[instr_addr] = mov(src1, src2);
-            instr_addr++;
+            machine_code[::instr_addr] = mov(src1, src2);
+            ::instr_addr++;
         }
 
         // for control flow and branching
 
-        else if(line_content.rfind("JMP", 0) == 0){
-            for(size_t tempiterator = 3; tempiterator < line_content.size(); tempiterator++){
-                if(line_content[tempiterator] != ' ' && line_content[tempiterator] != '/t'){
-                    cerr << "unexpected argument at line " << line_num << '\n';
+        else if (line_content.rfind("JMP", 0) == 0)
+        {
+            for (size_t tempiterator = 3; tempiterator < line_content.size(); tempiterator++)
+            {
+                if (line_content[tempiterator] != ' ' && line_content[tempiterator] != '\t')
+                {
+                    cerr << ANSI_RED << "unexpected argument at line " << line_num << ANSI_RESET << '\n';
+                    error_detected = true;
                 }
             }
 
             line_num++;
-            machine_code[instr_addr] = jmp(); 
-            instr_addr++;
+            machine_code[::instr_addr] = jmp();
+            ::instr_addr++;
         }
 
-        else if(line_content.rfind("JG", 0) == 0){
-            for(size_t tempiterator = 2; tempiterator < line_content.size(); tempiterator++){
-                if(line_content[tempiterator] != ' ' && line_content[tempiterator] != '/t'){
-                    cerr << "unexpected argument at line " << line_num << '\n';
+        else if (line_content.rfind("JZ", 0) == 0)
+        {
+            for (size_t tempiterator = 2; tempiterator < line_content.size(); tempiterator++)
+            {
+                if (line_content[tempiterator] != ' ' && line_content[tempiterator] != '\t')
+                {
+                    cerr << ANSI_RED << "unexpected argument at line " << line_num << ANSI_RESET << '\n';
+                    error_detected = true;
+                }
+            }
+
+            machine_code[::instr_addr] = jz();
+            ::instr_addr++;
+        }
+
+        else if (line_content.rfind("JG", 0) == 0)
+        {
+            for (size_t tempiterator = 2; tempiterator < line_content.size(); tempiterator++)
+            {
+                if (line_content[tempiterator] != ' ' && line_content[tempiterator] != '\t')
+                {
+                    cerr << ANSI_RED << "unexpected argument at line " << line_num << ANSI_RESET << '\n';
+                    error_detected = true;
                 }
             }
 
             line_num++;
-            machine_code[instr_addr] = jg(); 
-            instr_addr++;
+            machine_code[::instr_addr] = jg();
+            ::instr_addr++;
         }
 
-        else if(line_content.rfind("JS", 0) == 0){
-            for(size_t tempiterator = 2; tempiterator < line_content.size(); tempiterator++){
-                if(line_content[tempiterator] != ' ' && line_content[tempiterator] != '/t'){
-                    cerr << "unexpected argument at line " << line_num << '\n';
+        else if (line_content.rfind("JS", 0) == 0)
+        {
+            for (size_t tempiterator = 2; tempiterator < line_content.size(); tempiterator++)
+            {
+                if (line_content[tempiterator] != ' ' && line_content[tempiterator] != '\t')
+                {
+                    cerr << ANSI_RED << "unexpected argument at line " << line_num << ANSI_RESET << '\n';
+                    error_detected = true;
                 }
             }
 
             line_num++;
-            machine_code[instr_addr] = js(); 
-            instr_addr++;
+            machine_code[::instr_addr] = js();
+            ::instr_addr++;
         }
 
-        else if(line_content.rfind("JO", 0) == 0){
-            for(size_t tempiterator = 2; tempiterator < line_content.size(); tempiterator++){
-                if(line_content[tempiterator] != ' ' && line_content[tempiterator] != '/t'){
-                    cerr << "unexpected argument at line " << line_num << '\n';
+        else if (line_content.rfind("JO", 0) == 0)
+        {
+            for (size_t tempiterator = 2; tempiterator < line_content.size(); tempiterator++)
+            {
+                if (line_content[tempiterator] != ' ' && line_content[tempiterator] != '\t')
+                {
+                    cerr << ANSI_RED << "unexpected argument at line " << line_num << ANSI_RESET << '\n';
+                    error_detected = true;
                 }
             }
 
             line_num++;
-            machine_code[instr_addr] = jo(); 
-            instr_addr++;
+            machine_code[::instr_addr] = jo();
+            ::instr_addr++;
         }
 
-        else if(line_content.rfind("JMP", 0) == 0){
-            for(size_t tempiterator = 3; tempiterator < line_content.size(); tempiterator++){
-                if(line_content[tempiterator] != ' ' && line_content[tempiterator] != '/t'){
-                    cerr << "unexpected argument at line " << line_num << '\n';
+        else if (line_content.rfind("JVB", 0) == 0)
+        {
+            for (size_t tempiterator = 3; tempiterator < line_content.size(); tempiterator++)
+            {
+                if (line_content[tempiterator] != ' ' && line_content[tempiterator] != '\t')
+                {
+                    cerr << ANSI_RED << "unexpected argument at line " << line_num << ANSI_RESET << '\n';
+                    error_detected = true;
                 }
             }
 
             line_num++;
-            machine_code[instr_addr] = jvb(); 
-            instr_addr++;
+            machine_code[::instr_addr] = jvb();
+            ::instr_addr++;
         }
 
-        // for memory related operations 
+        // for memory related operations
 
-        else if(line_content.rfind("STR ", 0) == 0 || line_content == "STR"){
-            for(size_t tempiterator = 3; tempiterator < line_content.size(); tempiterator++){
-                if(line_content[tempiterator] != ' ' && line_content[tempiterator] != '\t'){
-                    cerr << "unexpected argument at line " << line_num << '\n';
-                }
-            }
-            
+        else if (line_content.rfind("STR ", 0) == 0 || line_content == "STR")
+        {
             size_t i = 3;
-            while(i < line_content.size() && (line_content[i] == ' ' || line_content[i] == '\t')) i++;
+            while (i < line_content.size() && (line_content[i] == ' ' || line_content[i] == '\t'))
+                i++;
             string src_reg = "";
-            while(i < line_content.size() && line_content[i] != ' ' && line_content[i] != '\t') {
+            while (i < line_content.size() && line_content[i] != ' ' && line_content[i] != '\t' && line_content[i] != '/')
+            {
                 src_reg += line_content[i];
                 i++;
             }
 
-            machine_code[instr_addr] = str(src_reg); 
-            instr_addr++;
+            machine_code[::instr_addr] = str(src_reg);
+            ::instr_addr++;
         }
 
-        else if(line_content.rfind("LOAD ", 0) == 0 || line_content == "LOAD"){
-            for(size_t tempiterator = 4; tempiterator < line_content.size(); tempiterator++){
-                if(line_content[tempiterator] != ' ' && line_content[tempiterator] != '\t'){
-                    cerr << "unexpected argument at line " << line_num << '\n';
-                }
-            }
-            
+        else if (line_content.rfind("LOAD ", 0) == 0 || line_content == "LOAD")
+        {
             size_t i = 4;
-            while(i < line_content.size() && (line_content[i] == ' ' || line_content[i] == '\t')) i++;
+            while (i < line_content.size() && (line_content[i] == ' ' || line_content[i] == '\t'))
+                i++;
             string dest_reg = "";
-            while(i < line_content.size() && line_content[i] != ' ' && line_content[i] != '\t') {
+            while (i < line_content.size() && line_content[i] != ' ' && line_content[i] != '\t' && line_content[i] != '/')
+            {
                 dest_reg += line_content[i];
                 i++;
             }
 
-            machine_code[instr_addr] = load(dest_reg); 
-            instr_addr++;
+            machine_code[::instr_addr] = load(dest_reg);
+            ::instr_addr++;
         }
 
         // GETPC
-        else if(line_content == "GETPC"){
+        else if (line_content == "GETPC")
+        {
 
-            machine_code[instr_addr] = getpc();
-            instr_addr++;
-
+            machine_code[::instr_addr] = getpc();
+            ::instr_addr++;
         }
 
         line_num += 1;
-
     }
 
     return;
 }
 
 // done
-

@@ -31,7 +31,7 @@ Comment         ::= '//' [^\n]*
     Case Sensitivity: Mnemonics (e.g., ADD, MOV) and register names (r0-r15, ACC, SP, MAR, JTR) are case-insensitive.
     Comments: Use // for single-line comments. Example: MOV r0, r1 // Copy r1 to r0
     Labels: Defined using the @ prefix (e.g., @LOOP). Labels store the memory address of the instruction immediately following them.
-    Directives: Use #define to map a name to a 16-bit RAM address or constant value. Example: #define SCREEN 0x0000
+    Directives: Use #define to map a name to a 16-bit RAM address or constant value. Example: #define SCREEN 0x0000. Defined constants can be used as immediates in LUI, LLI, and LRI, for example: #define VALUE 356 followed by LUI r0, VALUE.
 
 2. Instruction Set Reference
 Data Movement & Immediates

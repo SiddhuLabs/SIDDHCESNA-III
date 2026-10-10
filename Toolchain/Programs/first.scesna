@@ -7,13 +7,14 @@ LLI r0, val
 
 LLI r1, incrementer
 
-LUI mar @loop
-LLI mar @loop
-LRI mar @loop
+LUI MAR, @loop
+LLI MAR, @loop
+LRI MAR, @loop
 
 @loop   
     ADD r0, r1
     JMP // jumps to mar
+    LUI r0, @loop
     // hihi infinite loop 
 
 

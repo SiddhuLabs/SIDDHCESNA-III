@@ -28,6 +28,15 @@ bool parseImmediate(const string &token, uint16_t &value) {
         return false;
     }
 
+    if (token[0] == '@') {
+        auto label = labels_lookup.find(token.substr(1));
+        if (label == labels_lookup.end()) {
+            return false;
+        }
+        value = label->second;
+        return true;
+    }
+
     auto constant = constants_lookup.find(token);
     if (constant != constants_lookup.end()) {
         value = constant->second;
@@ -61,6 +70,7 @@ void pass1(vector<string> &code)
     int line_num = 0;
     ::instr_addr = 0;
     label_count = 0;
+    labels_lookup.clear();
     constants_lookup.clear();
 
     for (size_t i = 0; i < code.size(); i++)
@@ -123,8 +133,16 @@ void pass1(vector<string> &code)
 
             if (!label_name.empty())
             {
-                labels_lookup[label_name] = ::instr_addr;
-                label_count++;
+                if (::instr_addr > 65535)
+                {
+                    cerr << ANSI_RED << "label address exceeds 16-bit range at line " << i + 1 << ANSI_RESET << '\n';
+                    error_detected = true;
+                }
+                else
+                {
+                    labels_lookup[label_name] = static_cast<uint16_t>(::instr_addr);
+                    label_count++;
+                }
             }
         }
 
@@ -150,6 +168,15 @@ void pass2(vector<string> &code)
         line_num++;
         string line_content = code[i];
         trimLeading_spaces(line_content);
+        size_t comment_start = line_content.find("//");
+        if (comment_start != string::npos)
+        {
+            line_content.erase(comment_start);
+        }
+        if (line_content.empty())
+        {
+            continue;
+        }
 
         // for NOP and HALT;
         if (line_content.rfind("HALT", 0) == 0)

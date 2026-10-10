@@ -158,9 +158,11 @@
 
 ## 3. Immediate & Data Movement
 
+The assembler accepts a full 16-bit value for each of LUI, LLI, and LRI, then encodes only the instruction's assigned bit range. The value can be a decimal or hexadecimal literal, a #define constant, or an @label address.
+
 ### 12: LUI (Load Upper Immediate)
 
-* **Description:** Loads a 7-bit literal into middle bits `[13:7]` of `dest`.
+* **Description:** Loads bits `[13:7]` of the supplied 16-bit value into middle bits `[13:7]` of `dest`.
 
 * **Format:** `[5-bit opcode][4-bit dest][7-bit immediate]`
 
@@ -168,11 +170,19 @@
 
 ### 13: LLI (Load Lower Immediate)
 
-* **Description:** Loads a 7-bit literal into lower bits `[6:0]` of `dest`. Preserves higher bits.
+* **Description:** Loads bits `[6:0]` of the supplied 16-bit value into lower bits `[6:0]` of `dest`. Preserves higher bits.
 
 * **Format:** `[5-bit opcode][4-bit dest][7-bit immediate]`
 
 * **Binary:** `[01101][reg_id][imm_7bit]`
+
+### 28: LRI (Load Top Immediate)
+
+* **Description:** Loads bits `[15:14]` of the supplied 16-bit value into the top bits `[15:14]` of `dest`.
+
+* **Format:** `[5-bit opcode][4-bit dest][2-bit immediate][5-bit unused]`
+
+* **Binary:** `[11100][reg_id][imm_2bit][00000]`
 
 ### 22: MOV (Move Data)
 
@@ -271,5 +281,4 @@
 * **Format:** `[5-bit opcode][11-bit unused]`
 
 * **Binary** `[10110][00000000000]
-
 

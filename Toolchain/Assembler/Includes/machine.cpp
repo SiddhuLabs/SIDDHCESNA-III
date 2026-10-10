@@ -2,6 +2,8 @@
 #include <cstdint>
 #include <vector>
 #include <unordered_map>
+#include <algorithm>
+#include <cctype>
 
 #include "shared.h"
 
@@ -26,6 +28,19 @@ unordered_map<string, uint16_t> reg_map = {
     {"r15", 15}
 };
 
+uint16_t register_id(string name) {
+    transform(name.begin(), name.end(), name.begin(), [](unsigned char ch) {
+        return static_cast<char>(tolower(ch));
+    });
+
+    if (name == "acc") return 13;
+    if (name == "sp") return 14;
+    if (name == "mar") return 15;
+    if (name == "jtr") return 12;
+
+    return reg_map[name];
+}
+
 // HALT -> [11011][00000000000]
 uint16_t halt(){
 
@@ -43,8 +58,8 @@ uint16_t nop(){
 // ADD -> [00001][src1][src2][000]
 uint16_t add(string src1, string src2) {
 
-    uint16_t r1 = reg_map[src1];
-    uint16_t r2 = reg_map[src2];
+    uint16_t r1 = register_id(src1);
+    uint16_t r2 = register_id(src2);
 
     return (1 << 11) | (r1 << 7) | (r2 << 3);
 }
@@ -52,8 +67,8 @@ uint16_t add(string src1, string src2) {
 // SUB -> [00010][src1][src2][000]
 uint16_t sub(string src1, string src2) {
 
-    uint16_t r1 = reg_map[src1];
-    uint16_t r2 = reg_map[src2];
+    uint16_t r1 = register_id(src1);
+    uint16_t r2 = register_id(src2);
 
     return (2 << 11) | (r1 << 7) | (r2 << 3);
 }
@@ -61,8 +76,8 @@ uint16_t sub(string src1, string src2) {
 // MUL -> [00011][src1][src2][000]
 uint16_t mul(string src1, string src2) {
 
-    uint16_t r1 = reg_map[src1];
-    uint16_t r2 = reg_map[src2];
+    uint16_t r1 = register_id(src1);
+    uint16_t r2 = register_id(src2);
 
     return (3 << 11) | (r1 << 7) | (r2 << 3);
 }
@@ -70,8 +85,8 @@ uint16_t mul(string src1, string src2) {
 // DIV -> [00100][src1][src2][000]
 uint16_t div_instr(string src1, string src2) {
 
-    uint16_t r1 = reg_map[src1];
-    uint16_t r2 = reg_map[src2];
+    uint16_t r1 = register_id(src1);
+    uint16_t r2 = register_id(src2);
 
     return (4 << 11) | (r1 << 7) | (r2 << 3);
 }
@@ -79,16 +94,16 @@ uint16_t div_instr(string src1, string src2) {
 // AND -> [00101][src1][src2][000]
 uint16_t and_instr(string src1, string src2) {
 
-    uint16_t r1 = reg_map[src1];
-    uint16_t r2 = reg_map[src2];
+    uint16_t r1 = register_id(src1);
+    uint16_t r2 = register_id(src2);
 
     return (5 << 11) | (r1 << 7) | (r2 << 3);
 }
 
 // OR -> [00110][src1][src2][000]
 uint16_t or_instr(string src1, string src2) {
-    uint16_t r1 = reg_map[src1];
-    uint16_t r2 = reg_map[src2];
+    uint16_t r1 = register_id(src1);
+    uint16_t r2 = register_id(src2);
 
     return (6 << 11) | (r1 << 7) | (r2 << 3);
 }
@@ -96,8 +111,8 @@ uint16_t or_instr(string src1, string src2) {
 
 // XOR -> [00111][src1][src2][000]
 uint16_t xor_instr(string src1, string src2) {
-    uint16_t r1 = reg_map[src1];
-    uint16_t r2 = reg_map[src2];
+    uint16_t r1 = register_id(src1);
+    uint16_t r2 = register_id(src2);
 
     return (7 << 11) | (r1 << 7) | (r2 << 3);
 }
@@ -105,7 +120,7 @@ uint16_t xor_instr(string src1, string src2) {
 // NOT -> [01000][src][0000000]
 uint16_t not_instr(string src) {
 
-    uint16_t r = reg_map[src];
+    uint16_t r = register_id(src);
 
     return (8 << 11) | (r << 7);
 }
@@ -113,8 +128,8 @@ uint16_t not_instr(string src) {
 // BSL -> [01001][src][amt][000]
 uint16_t bsl(string src, string amt) {
 
-    uint16_t r1 = reg_map[src];
-    uint16_t r2 = reg_map[amt];
+    uint16_t r1 = register_id(src);
+    uint16_t r2 = register_id(amt);
 
     return (9 << 11) | (r1 << 7) | (r2 << 3);
 }
@@ -122,8 +137,8 @@ uint16_t bsl(string src, string amt) {
 // BSR -> [01010][src][amt][000]
 uint16_t bsr(string src, string amt) {
 
-    uint16_t r1 = reg_map[src];
-    uint16_t r2 = reg_map[amt];
+    uint16_t r1 = register_id(src);
+    uint16_t r2 = register_id(amt);
 
     return (10 << 11) | (r1 << 7) | (r2 << 3);
 }
@@ -131,8 +146,8 @@ uint16_t bsr(string src, string amt) {
 // CMP -> [01011][src1][src2][000]
 uint16_t cmp(string src1, string src2) {
 
-    uint16_t r1 = reg_map[src1];
-    uint16_t r2 = reg_map[src2];
+    uint16_t r1 = register_id(src1);
+    uint16_t r2 = register_id(src2);
     
     return (11 << 11) | (r1 << 7) | (r2 << 3);
 }
@@ -140,15 +155,15 @@ uint16_t cmp(string src1, string src2) {
 // LUI -> [01100][reg_id][imm_7bit]
 uint16_t lui(string dest, uint16_t val) {
 
-    uint16_t reg_id = reg_map[dest];
+    uint16_t reg_id = register_id(dest);
 
-    return (12 << 11) | (reg_id << 7) | (val & 0x7F);
+    return (12 << 11) | (reg_id << 7) | ((val >> 7) & 0x7F);
 }
 
 // LLI -> [01101][reg_id][imm_7bit]
 uint16_t lli(string dest, uint16_t val) {
 
-    uint16_t reg_id = reg_map[dest];
+    uint16_t reg_id = register_id(dest);
 
     return (13 << 11) | (reg_id << 7) | (val & 0x7F);
 }
@@ -156,8 +171,8 @@ uint16_t lli(string dest, uint16_t val) {
 // MOV -> [10110][dest_id][src_id][000]
 uint16_t mov(string dest, string src) {
 
-    uint16_t dest_id = reg_map[dest];
-    uint16_t src_id = reg_map[src];
+    uint16_t dest_id = register_id(dest);
+    uint16_t src_id = register_id(src);
 
     return (22 << 11) | (dest_id << 7) | (src_id << 3);
 }
@@ -165,8 +180,8 @@ uint16_t mov(string dest, string src) {
 // LRI -> [11100][reg_id][imm_2bit][00000]
 uint16_t lri(string dest, uint16_t val) {
 
-    uint16_t reg_id = reg_map[dest];
-    return (28 << 11) | (reg_id << 7) | ((val & 0x03) << 5);
+    uint16_t reg_id = register_id(dest);
+    return (28 << 11) | (reg_id << 7) | (((val >> 14) & 0x03) << 5);
     
 }
 
@@ -220,7 +235,7 @@ uint16_t jvb(){
 // STR -> [10100][4-bit reg_id][0000000]
 uint16_t str(string src){
 
-    uint16_t reg_id = reg_map[src];
+    uint16_t reg_id = register_id(src);
     return (20 << 11) | ((reg_id & 0x0F) << 7);
 
 }
@@ -228,7 +243,7 @@ uint16_t str(string src){
 // LOAD -> [10101][4-bit reg_id][0000000]
 uint16_t load(string dest){
 
-    uint16_t reg_id = reg_map[dest];
+    uint16_t reg_id = register_id(dest);
     return (21 << 11) | ((reg_id & 0x0F) << 7);
 
 }

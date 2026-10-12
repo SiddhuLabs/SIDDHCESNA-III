@@ -1,284 +1,216 @@
-# SIDDHCESNA-III: Project Overview & Architecture Specification
+# SIDDHCESNA-III Instruction Set Architecture (ISA) Specification
 
-## Architectural Constraints Reference
-
-* **Word Size:** 16-bit
-
-* **Instruction Format:** `[5-bit opcode][11-bit Parameters]`
-
-* **RAM Size:** 64 KB
-
-* **Flags (5 status lines):** Zero, Greater, Smaller, Overflow, Vblank
-
-### Register Map (16 Total)
-
-* `r0` - `r11` -> General Purpose Registers (GPR)
-
-* `r12` -> Jump Target Register (JTR) [Holds target addresses for all JMP/Branching ops]
-
-* `r13` -> Accumulator (ACC) [Default destination for ALU operations]
-
-* `r14` -> Stack Pointer (SP)
-
-* `r15` -> Memory Address Register (MAR)
-
-### Memory Allocation
-
-* `0x0000` - `0x0BFF` (0 - 3071) -> Video Memory (3 KB, 1-bit color depth for 256 * 192 display)
-
-* `0x0C01` - `0x1C00` (3073 - 7168)-> Stack Memory (4 KB)
-
-* `0xFFFF` -> Keyboard Input MMIO
-
-### Display & Clock Configuration
-
-* **Display Resolution:** 256 * 192 = 49,152 pixels
-
-* **Refresh Rate:** 60 Hz
-
-* **Raw Display Bandwidth:** 49,152 * 60 = 2,949,120 Hz (~2.95 MHz)
-
-* **System Clock Speed:** 4.0 MHz (~1.05 million spare cycles per frame available for processing logic)
+This document provides the authoritative architectural constraints, register map, memory configuration, and instruction encoding details for the 16-bit SIDDHCESNA-III processor framework.
 
 ---
 
-## 1. System Operations
+## Architectural Reference
 
-### 0: NOP (No Operation)
-
-* **Description:** Do nothing for one clock cycle.
-
-* **Format:** `[5-bit opcode][11-bit unused]`
-
-* **Binary:** `[00000][00000000000]`
-
-### 27: HALT (Halt Execution)
-
-* **Description:** Stops processor execution loops until external reset.
-
-* **Format:** `[5-bit opcode][11-bit unused]`
-
-* **Binary:** `[11011][00000000000]`
+-   **Word Size:** 16-bit
+-   **Instruction Format:** `[5-bit opcode][11-bit Parameters]`
+-   **RAM Size:** 64 KB
+-   **Flags (5 status lines):** Zero, Greater, Smaller, Overflow, Vblank
+-   **Register:** R0 - R11 (General Purpose Reg), R12 - R15 (Specialised Reg)
 
 ---
 
-## 2. ALU-Based Operations
+## Register Map (16 Total)
 
-*All arithmetic/logic results are implicitly saved into the Accumulator (`r13`) unless stated otherwise.*
+All registers are 16 bits wide. 
 
-### 1: ADD (Addition)
-
-* **Description:** Adds contents of `src1` and `src2`.
-
-* **Format:** `[5-bit opcode][4-bit src1][4-bit src2][3-bit unused]`
-
-* **Binary:** `[00001][reg_id1][reg_id2][000]`
-
-### 2: SUB (Subtraction)
-
-* **Description:** Subtracts `src2` from `src1`.
-
-* **Format:** `[5-bit opcode][4-bit src1][4-bit src2][3-bit unused]`
-
-* **Binary:** `[00010][reg_id1][reg_id2][000]`
-
-### 3: MUL (Multiplication)
-
-* **Description:** Multiplies `src1` by `src2`.
-
-* **Format:** `[5-bit opcode][4-bit src1][4-bit src2][3-bit unused]`
-
-* **Binary:** `[00011][reg_id1][reg_id2][000]`
-
-### 4: DIV (Division)
-
-* **Description:** Divides `src1` by `src2`. Stores the integer quotient.
-
-* **Format:** `[5-bit opcode][4-bit src1][4-bit src2][3-bit unused]`
-
-* **Binary:** `[00100][reg_id1][reg_id2][000]`
-
-### 5: AND (Bitwise AND)
-
-* **Description:** Bitwise AND between `src1` and `src2`.
-
-* **Format:** `[5-bit opcode][4-bit src1][4-bit src2][3-bit unused]`
-
-* **Binary:** `[00101][reg_id1][reg_id2][000]`
-
-### 6: OR (Bitwise OR)
-
-* **Description:** Bitwise OR between `src1` and `src2`.
-
-* **Format:** `[5-bit opcode][4-bit src1][4-bit src2][3-bit unused]`
-
-* **Binary:** `[00110][reg_id1][reg_id2][000]`
-
-### 7: XOR (Bitwise XOR)
-
-* **Description:** Bitwise XOR between `src1` and `src2`.
-
-* **Format:** `[5-bit opcode][4-bit src1][4-bit src2][3-bit unused]`
-
-* **Binary:** `[00111][reg_id1][reg_id2][000]`
-
-### 8: NOT (Bitwise NOT)
-
-* **Description:** Inverts all bits of the `src` register.
-
-* **Format:** `[5-bit opcode][4-bit src][7-bit unused]`
-
-* **Binary:** `[01000][reg_id][0000000]`
-
-### 9: BSL (Bitshift Left)
-
-* **Description:** Shifts bits of `src` left by the value inside `amt` register.
-
-* **Format:** `[5-bit opcode][4-bit src][4-bit amt][3-bit unused]`
-
-* **Binary:** `[01001][reg_id1][reg_id2][000]`
-
-### 10: BSR (Bitshift Right)
-
-* **Description:** Shifts bits of `src` right by the value inside `amt` register.
-
-* **Format:** `[5-bit opcode][4-bit src][4-bit amt][3-bit unused]`
-
-* **Binary:** `[01010][reg_id1][reg_id2][000]`
-
-### 11: CMP (Compare)
-
-* **Description:** Subtracts `src2` from `src1` to update internal flags. Result is discarded.
-
-* **Format:** `[5-bit opcode][4-bit src1][4-bit src2][3-bit unused]`
-
-* **Binary:** `[01011][reg_id1][reg_id2][000]`
+| Register Identifier | Binary ID | Description / Role |
+| :--- | :--- | :--- |
+| `r0` – `r11` | `0000` – `1011` | General Purpose Registers (GPR) |
+| `r12` / `jtr` | `1100` | **Jump Target Register** (Holds target addresses for all JMP/Branching ops) |
+| `r13` / `acc` | `1101` | **Accumulator** (Default destination for all ALU operations) |
+| `r14` / `sp` | `1110` | **Stack Pointer** / Program Counter storage for `GETPC` |
+| `r15` / `mar` | `1111` | **Memory Address Register** (Holds addresses for `LOAD`/`STR`) |
 
 ---
 
-## 3. Immediate & Data Movement
+## 📺 Display & Clock Configuration
 
-The assembler accepts a full 16-bit value for each of LUI, LLI, and LRI, then encodes only the instruction's assigned bit range. The value can be a decimal or hexadecimal literal, a #define constant, or an @label address.
-
-### 12: LUI (Load Upper Immediate)
-
-* **Description:** Loads bits `[13:7]` of the supplied 16-bit value into middle bits `[13:7]` of `dest`.
-
-* **Format:** `[5-bit opcode][4-bit dest][7-bit immediate]`
-
-* **Binary:** `[01100][reg_id][imm_7bit]`
-
-### 13: LLI (Load Lower Immediate)
-
-* **Description:** Loads bits `[6:0]` of the supplied 16-bit value into lower bits `[6:0]` of `dest`. Preserves higher bits.
-
-* **Format:** `[5-bit opcode][4-bit dest][7-bit immediate]`
-
-* **Binary:** `[01101][reg_id][imm_7bit]`
-
-### 28: LRI (Load Top Immediate)
-
-* **Description:** Loads bits `[15:14]` of the supplied 16-bit value into the top bits `[15:14]` of `dest`.
-
-* **Format:** `[5-bit opcode][4-bit dest][2-bit immediate][5-bit unused]`
-
-* **Binary:** `[11100][reg_id][imm_2bit][00000]`
-
-### 22: MOV (Move Data)
-
-* **Description:** Copies content from `src` register to `dest` register.
-
-* **Format:** `[5-bit opcode][4-bit dest][4-bit src][3-bit unused]`
-
-* **Binary:** `[10110][dest_id][src_id][000]`
-
-### 28: LRI (Load Remaining Immediate)
-
-* **Description:** Loads a 2-bit literal into top bits `[15:14]` of `dest`. Combines with LLI and LUI for complete 16-bit constants.
-
-* **Format:** `[5-bit opcode][4-bit dest][2-bit immediate][5-bit unused]`
-
-* **Binary:** `[11100][reg_id][imm_2bit][00000]`
+-   **Display Resolution:** 256 × 192 = 49,152 pixels
+-   **Refresh Rate:** 60 Hz
+-   **Raw Display Bandwidth:** 49,152 × 60 = 2,949,120 Hz (~2.95 MHz)
+-   **System Clock Speed:** 4.0 MHz
+-   *Note: Approximately 1.05 million spare cycles per frame are available for core processing and execution logic.*
 
 ---
 
-## 4. Control Flow & Branching
+## 🛠️ Instruction Matrix & Encodings
 
-*All jump operations implicitly look up the 16-bit destination address inside register `r12`.*
+### 1. System Operations
 
-### 14: JMP (Unconditional Jump)
+#### `NOP` (No Operation) — Opcode 0 (`00000`)
+-   **Description:** Do nothing for one clock cycle.
+-   **Format:** `[5-bit Opcode][11-bit Unused]`
+-   **Binary Layout:** `00000 00000000000`
 
-* **Description:** Unconditionally copies the address from `r12` into the Program Counter (PC).
-
-* **Format:** `[5-bit opcode][11-bit unused]`
-
-* **Binary:** `[01110][00000000000]`
-
-### 15: JZ (Jump if Zero)
-
-* **Description:** Copies address from `r12` into PC if Zero flag is active.
-
-* **Format:** `[5-bit opcode][11-bit unused]`
-
-* **Binary:** `[01111][00000000000]`
-
-### 16: JG (Jump if Greater)
-
-* **Description:** Copies address from `r12` into PC if Greater flag is active.
-
-* **Format:** `[5-bit opcode][11-bit unused]`
-
-* **Binary:** `[10000][00000000000]`
-
-### 17: JS (Jump if Sign / Negative)
-
-* **Description:** Copies address from `r12` into PC if Smaller (Sign) flag is active.
-
-* **Format:** `[5-bit opcode][11-bit unused]`
-
-* **Binary:** `[10001][00000000000]`
-
-### 18: JO (Jump if Overflow)
-
-* **Description:** Copies address from `r12` into PC if Overflow flag is active.
-
-* **Format:** `[5-bit opcode][11-bit unused]`
-
-* **Binary:** `[10010][00000000000]`
-
-### 19: JVB (Jump if Vblank)
-
-* **Description:** Copies address from `r12` into PC if vertical blanking hardware signal is active.
-
-* **Format:** `[5-bit opcode][11-bit unused]`
-
-* **Binary:** `[10011][00000000000]`
+#### `HALT` (Halt Execution) — Opcode 27 (`11011`)
+-   **Description:** Stops processor execution loops until an external hardware reset occurs.
+-   **Format:** `[5-bit Opcode][11-bit Unused]`
+-   **Binary Layout:** `11011 00000000000`
 
 ---
 
-## 5. Memory & Stack Operations
+### 2. ALU-Based Operations
+*All arithmetic and logic operations implicitly write back their results to the Accumulator (`r13`/`acc`) unless stated otherwise.*
 
-### 20: STR (Store to Memory)
+#### `ADD` (Addition) — Opcode 1 (`00001`)
+-   **Description:** Adds contents of `src1` and `src2`.
+-   **Format:** `[5-bit Opcode][4-bit src1][4-bit src2][3-bit Unused]`
+-   **Binary Layout:** `00001 ssss aaaa 000`
 
-* **Description:** Writes content of `src` register into RAM address stored in `r15` (MAR).
+#### `SUB` (Subtraction) — Opcode 2 (`00010`)
+-   **Description:** Subtracts `src2` from `src1`.
+-   **Format:** `[5-bit Opcode][4-bit src1][4-bit src2][3-bit Unused]`
+-   **Binary Layout:** `00010 ssss aaaa 000`
 
-* **Format:** `[5-bit opcode][4-bit src][7-bit unused]`
+#### `MUL` (Multiplication) — Opcode 3 (`00011`)
+-   **Description:** Multiplies `src1` by `src2`.
+-   **Format:** `[5-bit Opcode][4-bit src1][4-bit src2][3-bit Unused]`
+-   **Binary Layout:** `00011 ssss aaaa 000`
 
-* **Binary:** `[10100][reg_id][0000000]`
+#### `DIV` (Division) — Opcode 4 (`00100`)
+-   **Description:** Divides `src1` by `src2` and stores the integer quotient.
+-   **Format:** `[5-bit Opcode][4-bit src1][4-bit src2][3-bit Unused]`
+-   **Binary Layout:** `00100 ssss aaaa 000`
 
-### 21: LOAD (Load from Memory)
+#### `AND` (Bitwise AND) — Opcode 5 (`00101`)
+-   **Description:** Performs a bitwise AND between `src1` and `src2`.
+-   **Format:** `[5-bit Opcode][4-bit src1][4-bit src2][3-bit Unused]`
+-   **Binary Layout:** `00101 ssss aaaa 000`
 
-* **Description:** Reads RAM content from address stored in `r15` (MAR) into `dest` register.
+#### `OR` (Bitwise OR) — Opcode 6 (`00110`)
+-   **Description:** Performs a bitwise OR between `src1` and `src2`.
+-   **Format:** `[5-bit Opcode][4-bit src1][4-bit src2][3-bit Unused]`
+-   **Binary Layout:** `00110 ssss aaaa 000`
 
-* **Format:** `[5-bit opcode][4-bit dest][7-bit unused]`
+#### `XOR` (Bitwise XOR) — Opcode 7 (`00111`)
+-   **Description:** Performs a bitwise XOR between `src1` and `src2`.
+-   **Format:** `[5-bit Opcode][4-bit src1][4-bit src2][3-bit Unused]`
+-   **Binary Layout:** `00111 ssss aaaa 000`
 
-* **Binary:** `[10101][reg_id][0000000]`
+#### `NOT` (Bitwise NOT) — Opcode 8 (`01000`)
+-   **Description:** Inverts all bits of the `src` register.
+-   **Format:** `[5-bit Opcode][4-bit src][7-bit Unused]`
+-   **Binary Layout:** `01000 ssss 0000000`
 
-### 22: GETPC (Get Program Counter val to r14)
+#### `BSL` (Bitshift Left) — Opcode 9 (`01001`)
+-   **Description:** Shifts bits of `src` left by the numeric value inside the `amt` register.
+-   **Format:** `[5-bit Opcode][4-bit src][4-bit amt][3-bit Unused]`
+-   **Binary Layout:** `01001 ssss aaaa 000`
 
-* **Description:** Reads Program Counter value and writes to `r14` (Stack pointer)
+#### `BSR` (Bitshift Right) — Opcode 10 (`01010`)
+-   **Description:** Shifts bits of `src` right by the numeric value inside the `amt` register.
+-   **Format:** `[5-bit Opcode][4-bit src][4-bit amt][3-bit Unused]`
+-   **Binary Layout:** `01010 ssss aaaa 000`
 
-* **Format:** `[5-bit opcode][11-bit unused]`
+#### `CMP` (Compare) — Opcode 11 (`01011`)
+-   **Description:** Subtracts `src2` from `src1` to update internal status flags (Zero, Greater, Smaller, Overflow). The actual calculation result is discarded.
+-   **Format:** `[5-bit Opcode][4-bit src1][4-bit src2][3-bit Unused]`
+-   **Binary Layout:** `01011 ssss aaaa 000`
 
-* **Binary** `[10110][00000000000]
+---
 
+### 3. Immediate & Data Movement
+The assembler extracts target bits from a 16-bit absolute expression value (literals, `#define` tokens, or `@label` tracking references) to generate structural chunks for `LUI`, `LLI`, and `LRI`.
+
+#### `LUI` (Load Upper Immediate) — Opcode 12 (`01100`)
+-   **Description:** Loads bits `[13:7]` of the supplied 16-bit immediate value into bits `[13:7]` of the `dest` register.
+-   **Format:** `[5-bit Opcode][4-bit dest][7-bit Immediate]`
+-   **Binary Layout:** `01100 dddd iiiiiii`
+
+#### `LLI` (Load Lower Immediate) — Opcode 13 (`01101`)
+-   **Description:** Loads bits `[6:0]` of the supplied 16-bit immediate value into bits `[6:0]` of the `dest` register. Higher bits are explicitly preserved.
+-   **Format:** `[5-bit Opcode][4-bit dest][7-bit Immediate]`
+-   **Binary Layout:** `01101 dddd iiiiiii`
+
+#### `LRI` (Load Remaining Top Immediate) — Opcode 28 (`11100`)
+-   **Description:** Loads bits `[15:14]` of a 16-bit value into the top 2 bits of the `dest` register. Combines cleanly alongside `LLI` and `LUI` to initialize complex constants.
+-   **Format:** `[5-bit Opcode][4-bit dest][2-bit Immediate][5-bit Unused]`
+-   **Binary Layout:** `11100 dddd ii 00000`
+
+#### `MOV` (Move Data) — Opcode 22 (`10110`)
+-   **Description:** Copies data contents directly from the `src` register into the `dest` register.
+-   **Format:** `[5-bit Opcode][4-bit dest][4-bit src][3-bit Unused]`
+-   **Binary Layout:** `10110 dddd ssss 000`
+
+---
+
+### 4. Control Flow & Branching
+*All jumping and branch execution sequences implicitly look up their 16-bit address constraints inside target tracking register `r12` (`jtr`).*
+
+#### `JMP` (Unconditional Jump) — Opcode 14 (`01110`)
+-   **Description:** Unconditionally copies the target memory address from `r12` into the Program Counter (`PC`).
+-   **Format:** `[5-bit Opcode][11-bit Unused]`
+-   **Binary Layout:** `01110 00000000000`
+
+#### `JZ` (Jump if Zero) — Opcode 15 (`01111`)
+-   **Description:** Jumps to the address stored in `r12` if the internal **Zero** flag is set active.
+-   **Format:** `[5-bit Opcode][11-bit Unused]`
+-   **Binary Layout:** `01111 00000000000`
+
+#### `JG` (Jump if Greater) — Opcode 16 (`10000`)
+-   **Description:** Jumps to the address stored in `r12` if the internal **Greater** flag is set active.
+-   **Format:** `[5-bit Opcode][11-bit Unused]`
+-   **Binary Layout:** `10000 00000000000`
+
+#### `JS` (Jump if Sign / Smaller) — Opcode 17 (`10001`)
+-   **Description:** Jumps to the address stored in `r12` if the internal **Smaller (Sign)** flag is set active.
+-   **Format:** `[5-bit Opcode][11-bit Unused]`
+-   **Binary Layout:** `10001 00000000000`
+
+#### `JO` (Jump if Overflow) — Opcode 18 (`10010`)
+-   **Description:** Jumps to the address stored in `r12` if the internal **Overflow** flag is set active.
+-   **Format:** `[5-bit Opcode][11-bit Unused]`
+-   **Binary Layout:** `10010 00000000000`
+
+#### `JVB` (Jump if Vblank) — Opcode 19 (`10011`)
+-   **Description:** Jumps to the address stored in `r12` if the hardware **Vertical Blanking** signal line is actively pulsing.
+-   **Format:** `[5-bit Opcode][11-bit Unused]`
+-   **Binary Layout:** `10011 00000000000`
+
+#### `JKR` (Jump if Key Ready) — Opcode 23 (`10111`)
+-   **Description:** Jumps to the address stored in `r12` if the **Key Ready** hardware input flag is active.
+-   **Format:** `[5-bit Opcode][11-bit Unused]`
+-   **Binary Layout:** `10111 00000000000`
+
+---
+
+### 5. Memory & Stack Operations
+
+#### `STR` (Store to Memory) — Opcode 20 (`10100`)
+-   **Description:** Writes content of the `src` register into the RAM target specified by `r15` (`MAR`).
+-   **Format:** `[5-bit Opcode][4-bit src][7-bit Unused]`
+-   **Binary Layout:** `10100 ssss 0000000`
+
+#### `LOAD` (Load from Memory) — Opcode 21 (`10101`)
+-   **Description:** Reads a RAM data word from the memory address specified by `r15` (`MAR`) into the `dest` register.
+-   **Format:** `[5-bit Opcode][4-bit dest][7-bit Unused]`
+-   **Binary Layout:** `10101 dddd 0000000`
+
+#### `GETPC` (Get Program Counter) — Opcode 22 (`10110`)
+-   **Description:** Reads the active Program Counter tracking line value and writes it directly to `r14` (`sp`). 
+-   **Format:** `[5-bit Opcode][11-bit Unused]`
+-   **Binary Layout:** `10110 00000000000`
+
+---
+
+### 6. Native Hardware Graphics Instructions
+
+#### `SETX` (Set Draw X Coordinate) — Opcode 25 (`11001`)
+-   **Description:** Copies value from GPR directly into the hardware internal `DRAW_X` register (0–255).
+-   **Format:** `[5-bit Opcode][4-bit reg_id][7-bit Unused]`
+-   **Binary Layout:** `11001 dddd 0000000`
+
+#### `SETY` (Set Draw Y Coordinate) — Opcode 26 (`11010`)
+-   **Description:** Copies value from GPR directly into the hardware internal `DRAW_Y` register (0–191).
+-   **Format:** `[5-bit Opcode][4-bit reg_id][7-bit Unused]`
+-   **Binary Layout:** `11010 dddd 0000000`
+
+#### `PLOT` (Draw Pixel) — Opcode 29 (`11101`)
+-   **Description:** Draws a pixel at the current internal `(X, Y)` coordinates using the color value in the specified register (`0` = black, `1` = white).
+-   **Format:** `[5-bit Opcode][4-bit reg_id][7-bit Unused]`
+-   **Binary Layout:** `11101 dddd 0000000`

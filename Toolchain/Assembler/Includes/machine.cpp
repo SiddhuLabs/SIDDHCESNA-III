@@ -232,6 +232,11 @@ uint16_t jvb(){
 
 }
 
+// JKR -> [10111][00000000000]
+uint16_t jkr(){
+    return (23 << 11);
+}
+
 // STR -> [10100][4-bit reg_id][0000000]
 uint16_t str(string src){
 
@@ -248,8 +253,49 @@ uint16_t load(string dest){
 
 }
 
+// GETPC -> [10110][00000000000]
 uint16_t getpc(){
 
     return (22 << 11);
     
+}
+
+// PUSH -> [10111][src_id][0000000]
+uint16_t push(string src) {
+    uint16_t reg_id = register_id(src);
+    return (23 << 11) | ((reg_id & 0x0F) << 7);
+}
+
+// POP -> [11000][dest_id][0000000]
+uint16_t pop(string dest) {
+    uint16_t reg_id = register_id(dest);
+    return (24 << 11) | ((reg_id & 0x0F) << 7);
+}
+
+// CALL -> [11001][00000000000]
+uint16_t call() {
+    return (25 << 11);
+}
+
+// RET -> [11010][00000000000]
+uint16_t ret() {
+    return (26 << 11);
+}
+
+// SETX -> [11001][reg_id][0000000]
+uint16_t setx(string reg) {
+    uint16_t reg_id = register_id(reg);
+    return (25 << 11) | ((reg_id & 0x0F) << 7);
+}
+
+// SETY -> [11010][reg_id][0000000]
+uint16_t sety(string reg) {
+    uint16_t reg_id = register_id(reg);
+    return (26 << 11) | ((reg_id & 0x0F) << 7);
+}
+
+// PLOT -> [11101][reg_id][0000000]
+uint16_t plot(string reg) {
+    uint16_t reg_id = register_id(reg);
+    return (29 << 11) | ((reg_id & 0x0F) << 7);
 }

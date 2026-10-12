@@ -6,39 +6,29 @@ Word Size: 16-bit
 
 MEMORY SEGMENT ALLOCATIONS
 
-[0] Video Memory (VRAM)
-* Address Range: 0x0000 - 0x0BFF
-* Decimal Range: 0 - 3071
-* Size: 3 KB
-* Color Depth: 1-bit per pixel
-* Display Mapping: 256 * 192 pixels (49,152 total pixels)
-* Purpose: Direct pixel-mapped framebuffer for graphical rendering.
-
-[1] Reserved / Unassigned Gap
-* Address Range: 0x0C00
-* Decimal Range: 3072
-* Size: 1 byte/word boundary spacer
-* Purpose: Alignment boundary separating VRAM and Stack segments.
-
-[2] Stack Memory
-* Address Range: 0x0C01 - 0x1C00
-* Decimal Range: 3073 - 7168
+[0] Stack Memory
+* Address Range: 0x0000 - 0x0FFF
+* Decimal Range: 0 - 4095
 * Size: 4 KB
 * Pointer Register: r14 (SP - Stack Pointer)
 * Purpose: Dynamic subroutine return address tracking, local variable storage,
 and register preservation via PUSH/POP instructions.
 
-[3] General Program & Data Space (Free Space)
-* Address Range: 0x1C01 - 0xFFFE
-* Decimal Range: 7169 - 65534
-* Size: ~60.25 KB
-* Purpose: Application instructions, static variables, and constants.
+[1] Runtime Storage
+* Address Range: 0x1000 - 0xFFFE
+* Decimal Range: 4096 - 65534
+* Size: ~60 KB
+* Purpose: Temporary runtime storage for variables, state, and other transient execution data.
 
-[4] Keyboard Input Memory-Mapped I/O (MMIO)
+[2] Memory-Mapped I/O (Keyboard)
 * Address Range: 0xFFFF
 * Decimal Range: 65535
 * Size: 1 word
 * Purpose: Hardware port mapped for reading active keyboard input states.
+
+Architecture Note:
+* The reserved alignment gap is removed.
+* Stack memory begins at address 0x0000 and runtime storage begins immediately after the 4 KB stack region.
 
 ARCHITECTURAL REGISTER MAP REFERENCE
 

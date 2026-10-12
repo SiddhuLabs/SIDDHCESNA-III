@@ -1,0 +1,23 @@
+#define incrementer 0x0001
+#define stack_memory 0x0C01
+#define val 0x0056
+
+// Initialize r0 with the starting value.
+LUI r0, val
+LLI r0, val
+
+// r1 holds the increment amount.
+LLI r1, incrementer
+
+// Increment the value in r0.
+ADD r0, r1
+
+// Store the result into memory at the stack-address defined above.
+LUI MAR, stack_memory
+LLI MAR, stack_memory
+STR r0
+
+
+
+HALT
+

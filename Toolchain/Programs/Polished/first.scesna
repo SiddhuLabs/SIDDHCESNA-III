@@ -16,6 +16,5 @@ LRI MAR, @loop
     JMP // jumps to mar
     LUI r0, @loop
     // hihi infinite loop 
-
-
+    JMP @loop
 HALT

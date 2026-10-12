@@ -14,8 +14,8 @@ Instruction     ::= OpZero
                       | OpTwoReg
                       | OpRegImm
 
-OpZero          ::= 'NOP' | 'HALT' | 'JMP' | 'JZ' | 'JG' | 'JS' | 'JO' | 'JVB' 
-OpOneReg        ::= ('NOT' | 'STR' | 'LOAD' ) REGISTER
+OpZero          ::= 'NOP' | 'HALT' | 'JMP' | 'JZ' | 'JG' | 'JS' | 'JO' | 'JVB' | 'JKR' | 'GETPC' | 'CALL' | 'RET'
+OpOneReg        ::= ('NOT' | 'STR' | 'LOAD' | 'SETX' | 'SETY' | 'PLOT' | 'PUSH' | 'POP') REGISTER
 OpTwoReg        ::= ('ADD' | 'SUB' | 'MUL' | 'DIV' | 'AND' | 'OR' | 'XOR' | 'BSL' | 'BSR' | 'CMP' | 'MOV') REGISTER ',' REGISTER
 OpRegImm        ::= ('LUI' | 'LLI' | 'LRI') REGISTER ',' IMMEDIATE
 
@@ -70,15 +70,17 @@ Note: All jump operations implicitly look up the 16-bit destination address insi
     JS — Copies address from r12 into PC if Smaller/Sign flag is active.
     JO — Copies address from r12 into PC if Overflow flag is active.
     JVB — Copies address from r12 into PC if Vblank hardware signal is active.
-    CALL — Pushes next sequential PC onto stack, then branches to address in r15 (MAR).
-    RET — Pops top address value from stack (r14) and updates PC.
+    JKR — Copies address from r12 into PC if the Key Ready input flag is active.
+    GETPC — Reads the current Program Counter value into SP.
+    CALL — Pushes the return address and jumps to the target held in MAR.
+    RET — Restores the saved return address back into the PC.
 
 Memory & Stack Operations
 
     LOAD <dest> — Reads RAM from address stored in r15 (MAR) into dest.
     STR <src> — Writes content of src into RAM address stored in r15 (MAR).
-    PUSH <src> — Increments stack pointer r14 (SP), then saves src value at that RAM address.
-    POP <dest> — Reads RAM value from stack pointer r14 into dest, then decrements r14.
+    PUSH <src> — Writes src into the stack memory pointed at by SP.
+    POP <dest> — Reads the value at the current stack pointer into dest.
     NOP — Does nothing for one clock cycle.
     HALT — Stops processor execution loops until external reset.
 

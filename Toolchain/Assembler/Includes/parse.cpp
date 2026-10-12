@@ -77,16 +77,23 @@ void pass1(vector<string> &code)
     {
 
         string line_content = code[i]; // copying the entire string at once instead of char by char in previous approach
+        string normalized = line_content;
+        transform(normalized.begin(), normalized.end(), normalized.begin(), [](unsigned char ch) {
+            return static_cast<char>(toupper(ch));
+        });
 
         trimLeading_spaces(line_content);
+        transform(line_content.begin(), line_content.end(), line_content.begin(), [](unsigned char ch) {
+            return static_cast<char>(ch);
+        });
 
         if (line_content.empty() || line_content.rfind("//", 0) == 0)
         {
             continue;
         }
 
-        if (line_content.rfind("#define", 0) == 0 &&
-            (line_content.size() == 7 || isspace(static_cast<unsigned char>(line_content[7]))))
+        if (normalized.rfind("#DEFINE", 0) == 0 &&
+            (normalized.size() == 7 || isspace(static_cast<unsigned char>(normalized[7]))))
         {
             istringstream definition(line_content.substr(7));
             string identifier, value_token;
@@ -978,6 +985,131 @@ void pass2(vector<string> &code)
 
             line_num++;
             machine_code[::instr_addr] = jvb();
+            ::instr_addr++;
+        }
+
+        else if (line_content.rfind("JKR", 0) == 0)
+        {
+            for (size_t tempiterator = 3; tempiterator < line_content.size(); tempiterator++)
+            {
+                if (line_content[tempiterator] != ' ' && line_content[tempiterator] != '\t')
+                {
+                    cerr << ANSI_RED << "unexpected argument at line " << line_num << ANSI_RESET << '\n';
+                    error_detected = true;
+                }
+            }
+
+            machine_code[::instr_addr] = jkr();
+            ::instr_addr++;
+        }
+
+        else if (line_content.rfind("PUSH", 0) == 0)
+        {
+            size_t i = 4;
+            while (i < line_content.size() && (line_content[i] == ' ' || line_content[i] == '\t'))
+                i++;
+            string src_reg = "";
+            while (i < line_content.size() && line_content[i] != ' ' && line_content[i] != '\t' && line_content[i] != '/')
+            {
+                src_reg += line_content[i];
+                i++;
+            }
+
+            machine_code[::instr_addr] = push(src_reg);
+            ::instr_addr++;
+        }
+
+        else if (line_content.rfind("POP", 0) == 0)
+        {
+            size_t i = 3;
+            while (i < line_content.size() && (line_content[i] == ' ' || line_content[i] == '\t'))
+                i++;
+            string dest_reg = "";
+            while (i < line_content.size() && line_content[i] != ' ' && line_content[i] != '\t' && line_content[i] != '/')
+            {
+                dest_reg += line_content[i];
+                i++;
+            }
+
+            machine_code[::instr_addr] = pop(dest_reg);
+            ::instr_addr++;
+        }
+
+        else if (line_content.rfind("CALL", 0) == 0)
+        {
+            for (size_t tempiterator = 4; tempiterator < line_content.size(); tempiterator++)
+            {
+                if (line_content[tempiterator] != ' ' && line_content[tempiterator] != '\t')
+                {
+                    cerr << ANSI_RED << "unexpected argument at line " << line_num << ANSI_RESET << '\n';
+                    error_detected = true;
+                }
+            }
+
+            machine_code[::instr_addr] = call();
+            ::instr_addr++;
+        }
+
+        else if (line_content.rfind("RET", 0) == 0)
+        {
+            for (size_t tempiterator = 3; tempiterator < line_content.size(); tempiterator++)
+            {
+                if (line_content[tempiterator] != ' ' && line_content[tempiterator] != '\t')
+                {
+                    cerr << ANSI_RED << "unexpected argument at line " << line_num << ANSI_RESET << '\n';
+                    error_detected = true;
+                }
+            }
+
+            machine_code[::instr_addr] = ret();
+            ::instr_addr++;
+        }
+
+        else if (line_content.rfind("SETX", 0) == 0)
+        {
+            size_t i = 4;
+            while (i < line_content.size() && (line_content[i] == ' ' || line_content[i] == '\t'))
+                i++;
+            string reg_name = "";
+            while (i < line_content.size() && line_content[i] != ' ' && line_content[i] != '\t' && line_content[i] != '/')
+            {
+                reg_name += line_content[i];
+                i++;
+            }
+
+            machine_code[::instr_addr] = setx(reg_name);
+            ::instr_addr++;
+        }
+
+        else if (line_content.rfind("SETY", 0) == 0)
+        {
+            size_t i = 4;
+            while (i < line_content.size() && (line_content[i] == ' ' || line_content[i] == '\t'))
+                i++;
+            string reg_name = "";
+            while (i < line_content.size() && line_content[i] != ' ' && line_content[i] != '\t' && line_content[i] != '/')
+            {
+                reg_name += line_content[i];
+                i++;
+            }
+
+            machine_code[::instr_addr] = sety(reg_name);
+            ::instr_addr++;
+        }
+
+        else if (line_content.rfind("PLOT", 0) == 0)
+        {
+            size_t i = 4;
+            while (i < line_content.size() && (line_content[i] == ' ' || line_content[i] == '\t'))
+                i++;
+            string reg_name = "";
+            while (i < line_content.size() && line_content[i] != ' ' && line_content[i] != '\t' && line_content[i] != '/')
+            {
+                reg_name += line_content[i];
+                i++;
+            }
+
+            machine_code[::instr_addr] = plot(reg_name);
             ::instr_addr++;
         }
 

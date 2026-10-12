@@ -44,9 +44,17 @@ extern uint16_t jg();
 extern uint16_t js();
 extern uint16_t jo();
 extern uint16_t jvb();
+extern uint16_t jkr();
 extern uint16_t str(std::string src);
 extern uint16_t load(std::string dest);
 extern uint16_t getpc();
+extern uint16_t push(std::string src);
+extern uint16_t pop(std::string dest);
+extern uint16_t call();
+extern uint16_t ret();
+extern uint16_t setx(std::string reg);
+extern uint16_t sety(std::string reg);
+extern uint16_t plot(std::string reg);
 
 extern bool error_detected;
 extern int instr_addr;

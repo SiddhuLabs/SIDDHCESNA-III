@@ -70,10 +70,10 @@ An emulator and toolchain implementation for the **SIDDHCESNA-III**, a high-perf
 - **`11: CMP`**| `[01011][src1_4b][src2_4b][000]` | Updates flags (`Z`, `G`, `S`) by evaluating `src1` against `src2`. Discards numerical math.
 
 ### 3. Immediate Constants & Movement Data
-- **`12: LUI`**| `[01100][dest_4b][imm_7bit]` | Loads literal to middle bits `[13:7]`.
-- **`13: LLI`**| `[01101][dest_4b][imm_7bit]` | Loads literal to lower bits `[6:0]`, preserves remaining bits.
+- **`12: LUI`**| `[01100][imm_8bit][000]` | Loads an 8-bit value into the upper byte of the temporary immediate register.
+- **`13: LLI`**| `[01101][imm_8bit][000]` | Loads an 8-bit value into the lower byte of the temporary immediate register.
 - **`22: MOV`**| `[10110][dest_4b][src_4b][000]` | Direct duplication copy from `src` register to `dest`.
-- **`28: LRI`**| `[11100][dest_4b][imm_2bit][00000]` | Loads literal to top bits `[15:14]`. Combined with LLI/LUI for a complete 16-bit constant load.
+- **`28: LDI`**| `[11100][dest_4b][0000000]` | Copies the full value built by LUI/LLI from the temporary immediate register to `dest`. Example: `LUI 0x12`, `LLI 0x34`, `LDI r9` loads `0x1234` into `r9`.
 
 ### 4. Control Execution Flow
 *All branching structures inspect the target destination jump address from register `r12` (JTR).*

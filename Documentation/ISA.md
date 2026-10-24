@@ -26,6 +26,8 @@ All registers are 16 bits wide.
 | `r14` / `sp` | `1110` | **Stack Pointer** / Program Counter storage for `GETPC` |
 | `r15` / `mar` | `1111` | **Memory Address Register** (Holds addresses for `LOAD`/`STR`) |
 
+The temporary immediate register used by `LUI` and `LLI` is internal and is not addressable as one of these 16 registers.
+
 ---
 
 ## 📺 Display & Clock Configuration
@@ -115,22 +117,25 @@ All registers are 16 bits wide.
 ---
 
 ### 3. Immediate & Data Movement
-The assembler extracts target bits from a 16-bit absolute expression value (literals, `#define` tokens, or `@label` tracking references) to generate structural chunks for `LUI`, `LLI`, and `LRI`.
+`LUI` and `LLI` build a 16-bit value in the processor's temporary immediate register. `LDI` copies that value into a general or special-purpose register.
 
 #### `LUI` (Load Upper Immediate) — Opcode 12 (`01100`)
--   **Description:** Loads bits `[13:7]` of the supplied 16-bit immediate value into bits `[13:7]` of the `dest` register.
--   **Format:** `[5-bit Opcode][4-bit dest][7-bit Immediate]`
--   **Binary Layout:** `01100 dddd iiiiiii`
+-   **Description:** Loads an 8-bit immediate into bits `[15:8]` of the temporary immediate register, preserving its lower byte.
+-   **Format:** `[5-bit Opcode][8-bit Immediate][3-bit Unused]`
+-   **Binary Layout:** `01100 iiiiiiii 000`
 
 #### `LLI` (Load Lower Immediate) — Opcode 13 (`01101`)
--   **Description:** Loads bits `[6:0]` of the supplied 16-bit immediate value into bits `[6:0]` of the `dest` register. Higher bits are explicitly preserved.
--   **Format:** `[5-bit Opcode][4-bit dest][7-bit Immediate]`
--   **Binary Layout:** `01101 dddd iiiiiii`
+-   **Description:** Loads an 8-bit immediate into bits `[7:0]` of the temporary immediate register, preserving its upper byte.
+-   **Format:** `[5-bit Opcode][8-bit Immediate][3-bit Unused]`
+-   **Binary Layout:** `01101 iiiiiiii 000`
 
-#### `LRI` (Load Remaining Top Immediate) — Opcode 28 (`11100`)
--   **Description:** Loads bits `[15:14]` of a 16-bit value into the top 2 bits of the `dest` register. Combines cleanly alongside `LLI` and `LUI` to initialize complex constants.
--   **Format:** `[5-bit Opcode][4-bit dest][2-bit Immediate][5-bit Unused]`
--   **Binary Layout:** `11100 dddd ii 00000`
+#### `LDI` (Load Immediate) — Opcode 28 (`11100`)
+-   **Description:** Copies the complete 16-bit value from the temporary immediate register into `dest`.
+-   **Format:** `[5-bit Opcode][4-bit dest][7-bit Unused]`
+-   **Binary Layout:** `11100 dddd 0000000`
+-   **Syntax:** `LDI r9`
+
+Use `LUI <upper-byte>` followed by `LLI <lower-byte>` to assemble a value, then `LDI <dest>` to copy it. Each immediate is an unsigned 8-bit value (`0`–`255`), supplied as a literal or a constant. For example, `LUI 0x12` followed by `LLI 0x34` and `LDI r9` loads `0x1234` into `r9`.
 
 #### `MOV` (Move Data) — Opcode 22 (`10110`)
 -   **Description:** Copies data contents directly from the `src` register into the `dest` register.

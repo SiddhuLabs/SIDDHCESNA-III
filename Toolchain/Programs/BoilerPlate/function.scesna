@@ -3,21 +3,24 @@
 #define val 0x0056
 
 // Initialize r0 with the starting value.
-LUI r0, val
-LLI r0, val
+LUI 0x00
+LLI val
+LDI r0
 
 // r1 holds the increment amount.
-LLI r1, incrementer
+LUI 0x00
+LLI incrementer
+LDI r1
 
 // Increment the value in r0.
 ADD r0, r1
 
 // Store the result into memory at the stack-address defined above.
-LUI MAR, stack_memory
-LLI MAR, stack_memory
+LUI 0x0C
+LLI 0x01
+LDI MAR
 STR r0
 
 
 
 HALT
-

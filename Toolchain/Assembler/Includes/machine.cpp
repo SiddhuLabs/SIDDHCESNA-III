@@ -41,6 +41,16 @@ uint16_t register_id(string name) {
     return reg_map[name];
 }
 
+bool is_valid_register(const string& name) {
+    string normalized = name;
+    transform(normalized.begin(), normalized.end(), normalized.begin(), [](unsigned char ch) {
+        return static_cast<char>(tolower(ch));
+    });
+
+    return normalized == "acc" || normalized == "sp" || normalized == "mar" ||
+        normalized == "jtr" || reg_map.find(normalized) != reg_map.end();
+}
+
 // HALT -> [11011][00000000000]
 uint16_t halt(){
 
@@ -152,20 +162,14 @@ uint16_t cmp(string src1, string src2) {
     return (11 << 11) | (r1 << 7) | (r2 << 3);
 }
 
-// LUI -> [01100][reg_id][imm_7bit]
-uint16_t lui(string dest, uint16_t val) {
-
-    uint16_t reg_id = register_id(dest);
-
-    return (12 << 11) | (reg_id << 7) | ((val >> 7) & 0x7F);
+// LUI -> [01100][imm_8bit][000]
+uint16_t lui(uint16_t val) {
+    return (12 << 11) | ((val & 0xFF) << 3);
 }
 
-// LLI -> [01101][reg_id][imm_7bit]
-uint16_t lli(string dest, uint16_t val) {
-
-    uint16_t reg_id = register_id(dest);
-
-    return (13 << 11) | (reg_id << 7) | (val & 0x7F);
+// LLI -> [01101][imm_8bit][000]
+uint16_t lli(uint16_t val) {
+    return (13 << 11) | ((val & 0xFF) << 3);
 }
 
 // MOV -> [10110][dest_id][src_id][000]
@@ -177,12 +181,10 @@ uint16_t mov(string dest, string src) {
     return (22 << 11) | (dest_id << 7) | (src_id << 3);
 }
 
-// LRI -> [11100][reg_id][imm_2bit][00000]
-uint16_t lri(string dest, uint16_t val) {
-
+// LDI -> [11100][reg_id][0000000]
+uint16_t ldi(string dest) {
     uint16_t reg_id = register_id(dest);
-    return (28 << 11) | (reg_id << 7) | (((val >> 14) & 0x03) << 5);
-    
+    return (28 << 11) | (reg_id << 7);
 }
 
 // JMP -> [01110][00000000000]

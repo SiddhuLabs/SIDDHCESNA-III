@@ -12,12 +12,12 @@ Directive       ::= '#define' IDENTIFIER NUMBER
 Instruction     ::= OpZero
                       | OpOneReg
                       | OpTwoReg
-                      | OpRegImm
+                      | OpImmediate
 
 OpZero          ::= 'NOP' | 'HALT' | 'JMP' | 'JZ' | 'JG' | 'JS' | 'JO' | 'JVB' | 'JKR' | 'GETPC' | 'CALL' | 'RET'
-OpOneReg        ::= ('NOT' | 'STR' | 'LOAD' | 'SETX' | 'SETY' | 'PLOT' | 'PUSH' | 'POP') REGISTER
+OpOneReg        ::= ('NOT' | 'STR' | 'LOAD' | 'SETX' | 'SETY' | 'PLOT' | 'PUSH' | 'POP' | 'LDI') REGISTER
 OpTwoReg        ::= ('ADD' | 'SUB' | 'MUL' | 'DIV' | 'AND' | 'OR' | 'XOR' | 'BSL' | 'BSR' | 'CMP' | 'MOV') REGISTER ',' REGISTER
-OpRegImm        ::= ('LUI' | 'LLI' | 'LRI') REGISTER ',' IMMEDIATE
+OpImmediate     ::= ('LUI' | 'LLI') IMMEDIATE
 
 REGISTER        ::= 'r' [0-9] | 'r' '1' [0-5] | 'ACC' | 'SP' | 'MAR' | 'JTR'
 IDENTIFIER      ::= [a-zA-Z_] [a-zA-Z0-9_]*
@@ -31,18 +31,18 @@ Comment         ::= '//' [^\n]*
 
     Case Sensitivity: Mnemonics (e.g., ADD, MOV) and register names (r0-r15, ACC, SP, MAR, JTR) are case-insensitive.
     Comments: Use // for single-line comments. Example: MOV r0, r1 // Copy r1 to r0
-    Labels: Defined using the @ prefix (e.g., @LOOP). Labels store the memory address of the instruction immediately following them. Use a label as an immediate with its @ prefix, such as LUI r0, @LOOP.
-    Directives: Use #define to map a name to a 16-bit RAM address or constant value. Example: #define SCREEN 0x0000. Defined constants can be used as immediates in LUI, LLI, and LRI, for example: #define VALUE 356 followed by LUI r0, VALUE.
+    Labels: Defined using the @ prefix (e.g., @LOOP). Labels store the memory address of the instruction immediately following them.
+    Directives: Use #define to map a name to a 16-bit RAM address or constant value. Example: #define SCREEN 0x0000. Defined constants can be used as immediates in LUI and LLI if the value fits in 8 bits.
 
 2. Instruction Set Reference
 Data Movement & Immediates
 
     MOV <dest>, <src> — Copies content from src register to dest register.
-    LUI <dest>, <value> — Loads bits [13:7] of a 16-bit value into the middle bits of dest.
-    LLI <dest>, <value> — Loads bits [6:0] of a 16-bit value into the lower bits of dest (preserves upper bits).
-    LRI <dest>, <value> — Loads bits [15:14] of a 16-bit value into the top bits of dest.
+    LUI <value> — Loads an 8-bit value into the upper byte of a temporary immediate register.
+    LLI <value> — Loads an 8-bit value into the lower byte of the temporary immediate register.
+    LDI <dest> — Copies the 16-bit temporary immediate value into dest.
 
-    Each immediate instruction accepts the same full 16-bit value (0 through 65535) and selects its own bit range. For example, LUI r0, 8 encodes 0 in the upper slots, while LLI r0, 8 encodes 8 in the lower slots. Use LUI, LLI, and LRI with the same value to load all 16 bits. Values can be decimal, hexadecimal, #define constants, or @label addresses.
+    LUI and LLI each accept an unsigned 8-bit value (0 through 255). They preserve the other byte in the temporary immediate register. Use LUI <upper-byte>, LLI <lower-byte>, then LDI <dest> to load a 16-bit value. For example, LUI 0x12 followed by LLI 0x34 and LDI r9 loads 0x1234 into r9. Values may be decimal, hexadecimal, or #define constants.
 
 ALU-Based Operations
 

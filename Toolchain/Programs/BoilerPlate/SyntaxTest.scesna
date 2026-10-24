@@ -1,4 +1,5 @@
-#define IMM 5
+#define UPPER 0x12
+#define LOWER 0x34
 NOP
 ADD r0, r1
 SUB r0, r1
@@ -11,9 +12,9 @@ NOT r0
 BSL r0, r1
 BSR r0, r1
 CMP r0, r1
-LUI r0, IMM
-LLI r0, IMM
-LRI r0, IMM
+LUI UPPER
+LLI LOWER
+LDI r9
 MOV r0, r1
 JMP
 JZ

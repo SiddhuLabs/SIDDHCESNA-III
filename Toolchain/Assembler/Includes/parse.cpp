@@ -61,6 +61,54 @@ bool parseImmediate(const string &token, uint16_t &value) {
     }
 }
 
+bool normalizeRegisterOperands(string &line, const string &opcode) {
+    const size_t opcode_end = line.find_first_of(" \t");
+    if (opcode_end == string::npos) {
+        return false;
+    }
+
+    vector<string> operands;
+    string operand;
+    bool comma_seen = false;
+    for (size_t i = opcode_end; i < line.size(); ++i) {
+        const char ch = line[i];
+        if (ch == ',') {
+            if (comma_seen) {
+                return false;
+            }
+            if (!operand.empty()) {
+                operands.push_back(operand);
+                operand.clear();
+            }
+            if (operands.size() != 1) {
+                return false;
+            }
+            comma_seen = true;
+        }
+        else if (isspace(static_cast<unsigned char>(ch))) {
+            if (!operand.empty()) {
+                operands.push_back(operand);
+                operand.clear();
+            }
+        }
+        else {
+            operand += ch;
+        }
+    }
+    if (!operand.empty()) {
+        operands.push_back(operand);
+    }
+
+    if (operands.size() != 2 ||
+        !is_valid_register(operands[0]) ||
+        !is_valid_register(operands[1])) {
+        return false;
+    }
+
+    line = opcode + " " + operands[0] + ", " + operands[1];
+    return true;
+}
+
 bool error_detected = false;
 int label_count = 0;
 int instr_addr = 0;
@@ -133,8 +181,9 @@ void pass1(vector<string> &code)
                 idx++;
             };
             // example:
-            // LUI r0, 0x00 -> instr_addr = 0; ::instr_addr++;
-            // LLI r0, 0x05 -> instr_addr = 1; ::instr_addr++;
+            // LUI 0x00 -> instr_addr = 0; ::instr_addr++;
+            // LLI 0x05 -> instr_addr = 1; ::instr_addr++;
+            // LDI r0   -> instr_addr = 2; ::instr_addr++;
             // @loop -> instr_addr = 2; inst_addr++; now it points to the add instr exactly what wanted
             // ADD r0, r1
 
@@ -182,6 +231,20 @@ void pass2(vector<string> &code)
         }
         if (line_content.empty())
         {
+            continue;
+        }
+
+        const size_t opcode_end = line_content.find_first_of(" \t");
+        const string opcode = line_content.substr(0, opcode_end);
+        static const vector<string> two_register_opcodes = {
+            "ADD", "SUB", "MUL", "DIV", "AND", "OR", "XOR",
+            "BSL", "BSR", "CMP", "MOV"
+        };
+        if (find(two_register_opcodes.begin(), two_register_opcodes.end(), opcode) != two_register_opcodes.end() &&
+            !normalizeRegisterOperands(line_content, opcode)) {
+            cerr << ANSI_RED << "invalid register operands at line " << line_num << ANSI_RESET << '\n';
+            error_detected = true;
+            ::instr_addr++;
             continue;
         }
 
@@ -692,158 +755,47 @@ void pass2(vector<string> &code)
 
         // Immediate and DATA movement
 
-        else if (line_content.rfind("LUI", 0) == 0)
+        else if (line_content.rfind("LUI", 0) == 0 || line_content.rfind("LLI", 0) == 0)
         {
-            string src1 = "";
-            string src2 = "";
-            bool reading_second = false;
-
-            for (int i = 3; i < line_content.size(); i++)
-            {
-                char ch = line_content[i];
-
-                if (ch == ',')
-                {
-                    reading_second = true;
-                    continue;
-                }
-
-                if (!isspace(ch) && ch != '/')
-                {
-                    if (!reading_second)
-                    {
-                        src1 += ch;
-                    }
-                    else
-                    {
-                        src2 += ch;
-                    }
-                }
-
-                else if (ch == '/')
-                {
-                    break;
-                }
-
-                else if (!isspace(ch))
-                {
-                    cerr << ANSI_RED << "unexpected error at line " << line_num << ANSI_RESET << '\n';
-                    error_detected = true;
-                }
-            }
-
+            const bool load_upper = line_content.rfind("LUI", 0) == 0;
+            istringstream operands(line_content.substr(3));
+            string immediate_token;
+            string extra_operand;
             uint16_t immediate;
-            if (!parseImmediate(src2, immediate))
+
+            if (!(operands >> immediate_token) || (operands >> extra_operand) ||
+                !parseImmediate(immediate_token, immediate) || immediate > 0xFF)
             {
-                cerr << ANSI_RED << "invalid immediate or undefined constant at line " << line_num << ANSI_RESET << '\n';
+                cerr << ANSI_RED << "expected one 8-bit immediate (0-255) at line " << line_num << ANSI_RESET << '\n';
                 error_detected = true;
             }
-            else {
-                machine_code[::instr_addr] = lui(src1, immediate);
+            else
+            {
+                machine_code[::instr_addr] = load_upper ? lui(immediate) : lli(immediate);
             }
             ::instr_addr++;
         }
-
-        else if (line_content.rfind("LLI", 0) == 0)
+        else if (line_content.rfind("LDI", 0) == 0)
         {
-            string src1 = "";
-            string src2 = "";
-            bool reading_second = false;
+            istringstream operands(line_content.substr(3));
+            string dest;
+            string extra_operand;
 
-            for (int i = 3; i < line_content.size(); i++)
+            if (!(operands >> dest) || (operands >> extra_operand) || !is_valid_register(dest))
             {
-                char ch = line_content[i];
-
-                if (ch == ',')
-                {
-                    reading_second = true;
-                    continue;
-                }
-
-                if (!isspace(ch) && ch != '/')
-                {
-                    if (!reading_second)
-                    {
-                        src1 += ch;
-                    }
-                    else
-                    {
-                        src2 += ch;
-                    }
-                }
-
-                else if (ch == '/')
-                {
-                    break;
-                }
-
-                else if (!isspace(ch))
-                {
-                    cerr << ANSI_RED << "unexpected error at line " << line_num << ANSI_RESET << '\n';
-                    error_detected = true;
-                }
-            }
-
-            uint16_t immediate;
-            if (!parseImmediate(src2, immediate))
-            {
-                cerr << ANSI_RED << "invalid immediate or undefined constant at line " << line_num << ANSI_RESET << '\n';
+                cerr << ANSI_RED << "expected one destination register at line " << line_num << ANSI_RESET << '\n';
                 error_detected = true;
             }
-            else {
-                machine_code[::instr_addr] = lli(src1, immediate);
+            else
+            {
+                machine_code[::instr_addr] = ldi(dest);
             }
             ::instr_addr++;
         }
         else if (line_content.rfind("LRI", 0) == 0)
         {
-            string src1 = "";
-            string src2 = "";
-            bool reading_second = false;
-
-            for (int i = 3; i < line_content.size(); i++)
-            {
-                char ch = line_content[i];
-
-                if (ch == ',')
-                {
-                    reading_second = true;
-                    continue;
-                }
-
-                if (!isspace(ch) && ch != '/')
-                {
-                    if (!reading_second)
-                    {
-                        src1 += ch;
-                    }
-                    else
-                    {
-                        src2 += ch;
-                    }
-                }
-
-                else if (ch == '/')
-                {
-                    break;
-                }
-
-                else if (!isspace(ch))
-                {
-                    cerr << ANSI_RED << "unexpected error at line " << line_num << ANSI_RESET << '\n';
-                    error_detected = true;
-                }
-            }
-
-            uint16_t immediate;
-            if (!parseImmediate(src2, immediate))
-            {
-                cerr << ANSI_RED << "invalid immediate or undefined constant at line " << line_num << ANSI_RESET << '\n';
-                error_detected = true;
-            }
-            else {
-                machine_code[::instr_addr] = lri(src1, immediate);
-            }
+            cerr << ANSI_RED << "LRI is no longer supported; use LUI, LLI, and LDI at line " << line_num << ANSI_RESET << '\n';
+            error_detected = true;
             ::instr_addr++;
         }
 

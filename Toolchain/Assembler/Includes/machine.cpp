@@ -181,17 +181,17 @@ uint16_t mov(string dest, string src) {
     return (22 << 11) | (dest_id << 7) | (src_id << 3);
 }
 
-// LDI -> [11100][reg_id][0000000]
+// LDI -> [01110][reg_id][0000000]
 uint16_t ldi(string dest) {
     uint16_t reg_id = register_id(dest);
-    return (28 << 11) | (reg_id << 7);
+    return (14 << 11) | (reg_id << 7);
 }
 
-// JMP -> [01110][00000000000]
+// JMP -> [11100][00000000000]
 
 uint16_t jmp(){
 
-    return (14 << 11);
+    return (28 << 11);
 
 }
 

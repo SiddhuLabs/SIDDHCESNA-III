@@ -73,11 +73,11 @@ An emulator and toolchain implementation for the **SIDDHCESNA-III**, a high-perf
 - **`12: LUI`**| `[01100][imm_8bit][000]` | Loads an 8-bit value into the upper byte of the temporary immediate register.
 - **`13: LLI`**| `[01101][imm_8bit][000]` | Loads an 8-bit value into the lower byte of the temporary immediate register.
 - **`22: MOV`**| `[10110][dest_4b][src_4b][000]` | Direct duplication copy from `src` register to `dest`.
-- **`28: LDI`**| `[11100][dest_4b][0000000]` | Copies the full value built by LUI/LLI from the temporary immediate register to `dest`. Example: `LUI 0x12`, `LLI 0x34`, `LDI r9` loads `0x1234` into `r9`.
+- **`14: LDI`**| `[01110][dest_4b][0000000]` | Copies the full value built by LUI/LLI from the temporary immediate register to `dest`. Example: `LUI 0x12`, `LLI 0x34`, `LDI r9` loads `0x1234` into `r9`.
 
 ### 4. Control Execution Flow
 *All branching structures inspect the target destination jump address from register `r12` (JTR).*
-- **`14: JMP`**| Unconditional jump configuration.
+- **`28: JMP`**| Unconditional jump configuration.
 - **`15: JZ`** | Jump if **Zero** flag active.
 - **`16: JG`** | Jump if **Greater** flag active.
 - **`17: JS`** | Jump if **Smaller/Sign** flag active.

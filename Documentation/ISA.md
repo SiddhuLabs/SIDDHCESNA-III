@@ -129,10 +129,10 @@ The temporary immediate register used by `LUI` and `LLI` is internal and is not 
 -   **Format:** `[5-bit Opcode][8-bit Immediate][3-bit Unused]`
 -   **Binary Layout:** `01101 iiiiiiii 000`
 
-#### `LDI` (Load Immediate) — Opcode 28 (`11100`)
+#### `LDI` (Load Immediate) — Opcode 14 (`01110`)
 -   **Description:** Copies the complete 16-bit value from the temporary immediate register into `dest`.
 -   **Format:** `[5-bit Opcode][4-bit dest][7-bit Unused]`
--   **Binary Layout:** `11100 dddd 0000000`
+-   **Binary Layout:** `01110 dddd 0000000`
 -   **Syntax:** `LDI r9`
 
 Use `LUI <upper-byte>` followed by `LLI <lower-byte>` to assemble a value, then `LDI <dest>` to copy it. Each immediate is an unsigned 8-bit value (`0`–`255`), supplied as a literal or a constant. For example, `LUI 0x12` followed by `LLI 0x34` and `LDI r9` loads `0x1234` into `r9`.
@@ -147,10 +147,10 @@ Use `LUI <upper-byte>` followed by `LLI <lower-byte>` to assemble a value, then 
 ### 4. Control Flow & Branching
 *All jumping and branch execution sequences implicitly look up their 16-bit address constraints inside target tracking register `r12` (`jtr`).*
 
-#### `JMP` (Unconditional Jump) — Opcode 14 (`01110`)
+#### `JMP` (Unconditional Jump) — Opcode 28 (`11100`)
 -   **Description:** Unconditionally copies the target memory address from `r12` into the Program Counter (`PC`).
 -   **Format:** `[5-bit Opcode][11-bit Unused]`
--   **Binary Layout:** `01110 00000000000`
+-   **Binary Layout:** `11100 00000000000`
 
 #### `JZ` (Jump if Zero) — Opcode 15 (`01111`)
 -   **Description:** Jumps to the address stored in `r12` if the internal **Zero** flag is set active.

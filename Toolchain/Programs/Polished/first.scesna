@@ -1,22 +1,18 @@
 #define val 100
 #define incrementer 1
 
-LUI 0x00
 LLI val
 LDI r0
 
-LUI 0x00
 LLI incrementer
 LDI r1
 
-LUI 0x00
 LLI @loop
 LDI MAR
 
 @loop   
     ADD r0, r1
     JMP // jumps to mar
-    LUI 0x00
     LLI @loop
     LDI r0
     // hihi infinite loop 

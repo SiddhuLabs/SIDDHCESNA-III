@@ -15,6 +15,8 @@ void trimLeading_spaces(string &input)
 {
     input.erase(input.begin(), find_if(input.begin(), input.end(), [](unsigned char ch)
                                        { return !isspace(ch); }));
+    input.erase(find_if(input.rbegin(), input.rend(), [](unsigned char ch)
+                                       { return !isspace(ch); }).base(), input.end());
 }
 
 uint16_t hextoint16(string s)
@@ -233,6 +235,9 @@ void pass2(vector<string> &code)
         {
             continue;
         }
+        transform(line_content.begin(), line_content.end(), line_content.begin(), [](unsigned char ch) {
+            return static_cast<char>(toupper(ch));
+        });
 
         const size_t opcode_end = line_content.find_first_of(" \t");
         const string opcode = line_content.substr(0, opcode_end);
@@ -1100,8 +1105,13 @@ void pass2(vector<string> &code)
         }
 
         // GETPC
-        else if (line_content == "GETPC")
+        else if (opcode == "GETPC")
         {
+            if (line_content.size() != 5)
+            {
+                cerr << ANSI_RED << "unexpected argument at line " << line_num << ANSI_RESET << '\n';
+                error_detected = true;
+            }
 
             machine_code[::instr_addr] = getpc();
             ::instr_addr++;

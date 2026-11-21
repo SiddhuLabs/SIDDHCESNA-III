@@ -23,7 +23,7 @@ All registers are 16 bits wide.
 | `r0` – `r11` | `0000` – `1011` | General Purpose Registers (GPR) |
 | `r12` / `jtr` | `1100` | **Jump Target Register** (Holds target addresses for all JMP/Branching ops) |
 | `r13` / `acc` | `1101` | **Accumulator** (Default destination for all ALU operations) |
-| `r14` / `sp` | `1110` | **Stack Pointer** / Program Counter storage for `GETPC` |
+| `r14` / `sp` | `1110` | **Stack Pointer** |
 | `r15` / `mar` | `1111` | **Memory Address Register** (Holds addresses for `LOAD`/`STR`) |
 
 The temporary immediate register used by `LUI` and `LLI` is internal and is not addressable as one of these 16 registers.
@@ -196,10 +196,10 @@ Use `LUI <upper-byte>` followed by `LLI <lower-byte>` to assemble a value, then 
 -   **Format:** `[5-bit Opcode][4-bit dest][7-bit Unused]`
 -   **Binary Layout:** `10101 dddd 0000000`
 
-#### `GETPC` (Get Program Counter) — Opcode 22 (`10110`)
+#### `GETPC` (Get Program Counter) — Opcode 31 (`11111`)
 -   **Description:** Reads the active Program Counter tracking line value and writes it directly to `r14` (`sp`). 
 -   **Format:** `[5-bit Opcode][11-bit Unused]`
--   **Binary Layout:** `10110 00000000000`
+-   **Binary Layout:** `11111 00000000000`
 
 ---
 

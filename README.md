@@ -88,7 +88,7 @@ An emulator and toolchain implementation for the **SIDDHCESNA-III**, a high-perf
 ### 5. Memory Access & Hardware Register Instructions
 - **`20: STR`**| Writes `src` register value into RAM address indexed by `r15` (MAR).
 - **`21: LOAD`**| Reads RAM data indexed by `r15` (MAR) into `dest` register.
-- **`22: GETPC`**| Reads the active PC tracking value into `r14` (SP).
+- **`31: GETPC`**| Reads the active PC tracking value into `r14` (SP).
 
 ### 6. Native Hardware Graphics Instructions
 - **`25: SETX`**| `[11001][reg_id][0000000]` | Sets hardware internal `DRAW_X` coordinate (0–255) from GPR.

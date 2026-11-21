@@ -255,10 +255,10 @@ uint16_t load(string dest){
 
 }
 
-// GETPC -> [10110][00000000000]
+// GETPC -> [11111][00000000000]
 uint16_t getpc(){
 
-    return (22 << 11);
+    return (31 << 11);
     
 }
 

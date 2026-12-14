@@ -7,7 +7,7 @@ using namespace std;
 
 class RAM {
 private:
-    uint16_t data[65536];
+    uint16_t data[65536] = {};
 public:
     bool we = false;
     bool re = false;
@@ -41,7 +41,7 @@ public:
 
 class ROM {
 private:
-    uint16_t data[65536];
+    uint16_t data[65536] = {};
 public:
     bool re = false;
 

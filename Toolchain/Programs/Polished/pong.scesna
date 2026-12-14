@@ -1,0 +1,59 @@
+#define SCREEN_WIDTH 256
+#define SCREEN_HEIGHT 192
+#define LINE_COLOR 0xFF
+
+#define BALL_POSITION_X 127
+#define BALL_POSITION_Y 96
+#define LINE_POSITION_X 128
+#define INCREMENTER 1
+
+// r0 = ball X
+// r1 = ball Y
+// r2 = line Y
+// r3 = screen height
+// r4 = increment
+// r5 = white (0xFF)
+// r6 = line X
+
+LUI 0
+LLI BALL_POSITION_X
+LDI r0
+
+LUI 0
+LLI BALL_POSITION_Y
+LDI r1
+
+LUI 0
+LLI 0
+LDI r2
+
+LUI 0
+LLI SCREEN_HEIGHT
+LDI r3
+
+LUI 0
+LLI INCREMENTER
+LDI r4
+
+LUI LINE_COLOR
+LLI LINE_COLOR
+LDI r5
+
+LUI 0
+LLI LINE_POSITION_X
+LDI r6
+
+@DRAWLINE
+    SETX r6
+    SETY r2
+    PLOT r5
+
+    ADD r2, r4
+    MOV r2, r13
+    CMP r2, r3
+    LUI 0
+    LLI @DRAWLINE
+    LDI r12
+    JS
+// DRAWLINE draws a vertical line at the middle of the screen
+

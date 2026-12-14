@@ -1,6 +1,6 @@
 # SIDDHCESNA-III Custom 16-Bit Processor Architecture
 
-An emulator and toolchain implementation for the **SIDDHCESNA-III**, a high-performance, keyboard-driven custom 16-bit computer architecture optimized for retro game processing and embedded simulation loops.
+An emulator and toolchain implementation for the **SIDDHCESNA-III**, a high-performance, keyboard-driven custom 16-bit single-cycled computer architecture optimized for retro game processing and embedded simulation loops.
 
 ---
 
@@ -14,12 +14,14 @@ An emulator and toolchain implementation for the **SIDDHCESNA-III**, a high-perf
 - **Raw Bandwidth:** ~2.95 MHz.
 - **Overhead headroom:** ~1.05 million spare processing clock cycles available per frame for active software logic.
 
-### Status Flags Layout (5 Hardware Lines)
+### Status Flags
 - **Zero (Z):** Triggered if an ALU operation equals 0.
 - **Greater (G):** Triggered if `src1 > src2` during a comparison.
 - **Smaller (S):** Triggered if a calculation drops below 0 or `src1 < src2`.
-- **Overflow (V):** Triggered when an operation overflows past 16 bits (`> 0xFFFF`).
+- **Overflow (V):** Triggered when `ADD` or `MUL` exceeds 16 bits, or `DIV` uses a zero divisor.
+- **Carry (C):** Triggered when `ADD` carries out of bit 15.
 - **Vblank (VB):** Hardware vertical blanking signaling window for safe video updates.
+- **KeyReady (KR):** Hardware keyboard input is available.
 
 ---
 
@@ -93,4 +95,4 @@ An emulator and toolchain implementation for the **SIDDHCESNA-III**, a high-perf
 ### 6. Native Hardware Graphics Instructions
 - **`25: SETX`**| `[11001][reg_id][0000000]` | Sets hardware internal `DRAW_X` coordinate (0–255) from GPR.
 - **`26: SETY`**| `[11010][reg_id][0000000]` | Sets hardware internal `DRAW_Y` coordinate (0–191) from GPR.
-- **`29: PLOT`**| `[11101][reg_id][0000000]` | Draws pixel at current `(X, Y)` using color value in GPR (`0` = black, `1` = white).
+- **`29: PLOT`**| `[11101][reg_id][0000000]` | Draws pixel at current `(X, Y)` using color value in GPR (`0x00` = black, `0xFF` = white; any nonzero value is drawn white).

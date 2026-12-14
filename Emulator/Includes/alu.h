@@ -13,6 +13,7 @@ class ALU {
         bool overflow = false;
         bool greater = false;
         bool smaller = false;
+        bool carry = false;
 
         void update(uint16_t s1, uint16_t s2, uint8_t op) {
             if (op > 31) {
@@ -23,6 +24,12 @@ class ALU {
             this->src1 = s1;
             this->src2 = s2;
             this->opcode = op;
+            output = 0;
+            zero = false;
+            overflow = false;
+            greater = false;
+            smaller = false;
+            carry = false;
 
             switch(op) {
 
@@ -31,7 +38,8 @@ class ALU {
                     output = (uint16_t)(result & 0xFFFF);
                     
                     zero = (output == 0);
-                    overflow = (result > 0xFFFF);
+                    carry = (result > 0xFFFF);
+                    overflow = carry;
                     break;
                 }
 
@@ -86,12 +94,12 @@ class ALU {
                     break;
 
                 case 9: 
-                    output = src1 << src2;
+                    output = src2 < 16 ? static_cast<uint16_t>(src1 << src2) : 0;
                     if(output == 0) zero = true;
                     break;
 
                 case 10: 
-                    output = src1 >> src2;
+                    output = src2 < 16 ? static_cast<uint16_t>(src1 >> src2) : 0;
                     if(output == 0) zero = true;
                     break;
 

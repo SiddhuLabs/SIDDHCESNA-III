@@ -9,7 +9,7 @@ This document provides the authoritative architectural constraints, register map
 -   **Word Size:** 16-bit
 -   **Instruction Format:** `[5-bit opcode][11-bit Parameters]`
 -   **RAM Size:** 64 KB
--   **Flags (5 status lines):** Zero, Greater, Smaller, Overflow, Vblank
+-   **Flags:** Zero, Greater, Smaller, Overflow, Carry, Vblank, KeyReady
 -   **Register:** R0 - R11 (General Purpose Reg), R12 - R15 (Specialised Reg)
 
 ---
@@ -27,6 +27,26 @@ All registers are 16 bits wide.
 | `r15` / `mar` | `1111` | **Memory Address Register** (Holds addresses for `LOAD`/`STR`) |
 
 The temporary immediate register used by `LUI` and `LLI` is internal and is not addressable as one of these 16 registers.
+
+## FLAGS
+
+Flags hold the results of ALU operations or the current state of hardware inputs.
+Conditional branch instructions read their corresponding flag and jump to the
+address in `r12` (`JTR`) when it is set.
+
+| Flag | Set when |
+| :--- | :--- |
+| **Zero (Z)** | An ALU result is zero; `CMP` sets it when its operands are equal. |
+| **Greater (G)** | `CMP` finds `src1 > src2`. |
+| **Smaller (S)** | `SUB` produces a negative result, or `CMP` finds `src1 < src2`. |
+| **Overflow (V)** | `ADD` or `MUL` exceeds the 16-bit unsigned range, or `DIV` uses a zero divisor. |
+| **Carry (C)** | An addition produces a carry out of bit 15. |
+| **Vblank (VB)** | The display is in its vertical blanking interval. |
+| **KeyReady (KR)** | A keyboard input is available to the processor. |
+
+ALU instructions refresh the ALU flags on each operation. `CMP` updates `Z`,
+`G`, and `S` and discards its result. `JZ`, `JG`, `JS`, `JO`, `JVB`, and `JKR`
+test `Z`, `G`, `S`, `V`, `VB`, and `KR`, respectively.
 
 ---
 
@@ -110,7 +130,7 @@ The temporary immediate register used by `LUI` and `LLI` is internal and is not 
 -   **Binary Layout:** `01010 ssss aaaa 000`
 
 #### `CMP` (Compare) — Opcode 11 (`01011`)
--   **Description:** Subtracts `src2` from `src1` to update internal status flags (Zero, Greater, Smaller, Overflow). The actual calculation result is discarded.
+-   **Description:** Compares `src1` and `src2` to update the Zero, Greater, and Smaller flags. The actual calculation result is discarded.
 -   **Format:** `[5-bit Opcode][4-bit src1][4-bit src2][3-bit Unused]`
 -   **Binary Layout:** `01011 ssss aaaa 000`
 
@@ -173,7 +193,8 @@ Use `LUI <upper-byte>` followed by `LLI <lower-byte>` to assemble a value, then 
 -   **Binary Layout:** `10010 00000000000`
 
 #### `JVB` (Jump if Vblank) — Opcode 19 (`10011`)
--   **Description:** Jumps to the address stored in `r12` if the hardware **Vertical Blanking** signal line is actively pulsing.
+-   **Description:** Jumps to the address stored in `r12` if the hardware and activates only at every 66660th to 66667th clock cycle
+-   **Vertical Blanking** signal line is actively pulsing.
 -   **Format:** `[5-bit Opcode][11-bit Unused]`
 -   **Binary Layout:** `10011 00000000000`
 
@@ -216,6 +237,6 @@ Use `LUI <upper-byte>` followed by `LLI <lower-byte>` to assemble a value, then 
 -   **Binary Layout:** `11010 dddd 0000000`
 
 #### `PLOT` (Draw Pixel) — Opcode 29 (`11101`)
--   **Description:** Draws a pixel at the current internal `(X, Y)` coordinates using the color value in the specified register (`0` = black, `1` = white).
+-   **Description:** Draws a pixel at the current internal `(X, Y)` coordinates using the color value in the specified register (`0x00` = black, `0xFF` = white; any nonzero value is drawn white).
 -   **Format:** `[5-bit Opcode][4-bit reg_id][7-bit Unused]`
 -   **Binary Layout:** `11101 dddd 0000000`

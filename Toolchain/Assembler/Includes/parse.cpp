@@ -33,6 +33,13 @@ bool parseImmediate(const string &token, uint16_t &value) {
     if (token[0] == '@') {
         auto label = labels_lookup.find(token.substr(1));
         if (label == labels_lookup.end()) {
+            string lowercase_name = token.substr(1);
+            transform(lowercase_name.begin(), lowercase_name.end(), lowercase_name.begin(), [](unsigned char ch) {
+                return static_cast<char>(tolower(ch));
+            });
+            label = labels_lookup.find(lowercase_name);
+        }
+        if (label == labels_lookup.end()) {
             return false;
         }
         value = label->second;

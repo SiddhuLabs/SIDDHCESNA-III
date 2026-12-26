@@ -776,13 +776,19 @@ void pass2(vector<string> &code)
             uint16_t immediate;
 
             if (!(operands >> immediate_token) || (operands >> extra_operand) ||
-                !parseImmediate(immediate_token, immediate) || immediate > 0xFF)
+                !parseImmediate(immediate_token, immediate) ||
+                (immediate_token[0] != '@' && immediate > 0xFF))
             {
                 cerr << ANSI_RED << "expected one 8-bit immediate (0-255) at line " << line_num << ANSI_RESET << '\n';
                 error_detected = true;
             }
             else
             {
+                if (immediate_token[0] == '@') {
+                    immediate = load_upper
+                        ? static_cast<uint16_t>(immediate >> 8)
+                        : static_cast<uint16_t>(immediate & 0xFF);
+                }
                 machine_code[::instr_addr] = load_upper ? lui(immediate) : lli(immediate);
             }
             ::instr_addr++;

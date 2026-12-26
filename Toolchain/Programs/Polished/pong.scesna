@@ -1,59 +1,474 @@
-#define SCREEN_WIDTH 256
-#define SCREEN_HEIGHT 192
-#define LINE_COLOR 0xFF
-
-#define BALL_POSITION_X 127
-#define BALL_POSITION_Y 96
-#define LINE_POSITION_X 128
-#define INCREMENTER 1
-
-// r0 = ball X
-// r1 = ball Y
-// r2 = line Y
-// r3 = screen height
-// r4 = increment
-// r5 = white (0xFF)
-// r6 = line X
-
-LUI 0
-LLI BALL_POSITION_X
-LDI r0
-
-LUI 0
-LLI BALL_POSITION_Y
-LDI r1
+// Pong for SIDDHCESNA-III.
+// Player 1: W/S. Player 2: Up/Down.
+// The ball resets to center after it gets past either paddle.
+//
+// r0 = zero
+// r1 = one / white
+// r2 = ball X
+// r3 = ball Y
+// r4 = ball X velocity (1 or 0xFFFF)
+// r5 = ball Y velocity (1 or 0xFFFF)
+// r6 = left paddle top
+// r7 = right paddle top
+// r8 = keyboard state
+// r9 = drawing Y
+// r10 = drawing counter
+// r11 = scratch
+// r12 = jump target
+// r13 = ALU accumulator
+// r14 = scratch / key mask / drawing X
+// r15 = memory address register
+// LLI preserves the upper byte, so clear it with LUI 0 before byte constants.
 
 LUI 0
 LLI 0
+LDI r0
+
+LUI 0
+LLI 1
+LDI r1
+
+LUI 0
+LLI 128
 LDI r2
 
 LUI 0
-LLI SCREEN_HEIGHT
+LLI 96
 LDI r3
 
 LUI 0
-LLI INCREMENTER
+LLI 1
 LDI r4
-
-LUI LINE_COLOR
-LLI LINE_COLOR
+LUI 0
+LLI 1
 LDI r5
 
 LUI 0
-LLI LINE_POSITION_X
+LLI 84
 LDI r6
+LUI 0
+LLI 84
+LDI r7
 
-@DRAWLINE
-    SETX r6
-    SETY r2
-    PLOT r5
+LUI 0xFF
+LLI 0xFF
+LDI r15
 
-    ADD r2, r4
-    MOV r2, r13
-    CMP r2, r3
-    LUI 0
-    LLI @DRAWLINE
-    LDI r12
-    JS
-// DRAWLINE draws a vertical line at the middle of the screen
+// Start the game loop.
+LUI @FRAME
+LLI @FRAME
+LDI r12
+JMP
 
+@FRAME
+// Erase the previous paddle positions and ball.
+LUI 0
+LLI 4
+LDI r14
+SETX r14
+MOV r9, r6
+LUI 0
+LLI 12
+LDI r10
+@ERASE_LEFT
+SETY r9
+PLOT r0
+ADD r9, r1
+MOV r9, r13
+SUB r10, r1
+MOV r10, r13
+CMP r10, r0
+LUI @ERASE_LEFT
+LLI @ERASE_LEFT
+LDI r12
+JG
+
+LUI 0
+LLI 251
+LDI r14
+SETX r14
+MOV r9, r7
+LUI 0
+LLI 12
+LDI r10
+@ERASE_RIGHT
+SETY r9
+PLOT r0
+ADD r9, r1
+MOV r9, r13
+SUB r10, r1
+MOV r10, r13
+CMP r10, r0
+LUI @ERASE_RIGHT
+LLI @ERASE_RIGHT
+LDI r12
+JG
+
+SETX r2
+SETY r3
+PLOT r0
+
+// Draw a white center divider at x = 128 for the full screen height.
+LUI 0
+LLI 128
+LDI r14
+SETX r14
+LUI 0
+LLI 0
+LDI r9
+LUI 0
+LLI 192
+LDI r10
+@DRAW_CENTER_LINE
+SETY r9
+PLOT r1
+ADD r9, r1
+MOV r9, r13
+SUB r10, r1
+MOV r10, r13
+CMP r10, r0
+LUI @DRAW_CENTER_LINE
+LLI @DRAW_CENTER_LINE
+LDI r12
+JG
+
+// Read the memory-mapped keyboard state.
+LOAD r8
+
+// Move the left paddle with W/S.
+LUI 0
+LLI 1
+LDI r14
+AND r8, r14
+CMP r13, r0
+LUI @LEFT_DOWN
+LLI @LEFT_DOWN
+LDI r12
+JZ
+CMP r6, r0
+LUI @LEFT_UP_OK
+LLI @LEFT_UP_OK
+LDI r12
+JG
+LUI @LEFT_DOWN
+LLI @LEFT_DOWN
+LDI r12
+JMP
+@LEFT_UP_OK
+SUB r6, r1
+MOV r6, r13
+
+@LEFT_DOWN
+LUI 0
+LLI 16
+LDI r14
+AND r8, r14
+CMP r13, r0
+LUI @RIGHT_UP
+LLI @RIGHT_UP
+LDI r12
+JZ
+LUI 0
+LLI 180
+LDI r14
+CMP r6, r14
+LUI @LEFT_DOWN_OK
+LLI @LEFT_DOWN_OK
+LDI r12
+JS
+LUI @RIGHT_UP
+LLI @RIGHT_UP
+LDI r12
+JMP
+@LEFT_DOWN_OK
+ADD r6, r1
+MOV r6, r13
+
+// Move the right paddle with Up/Down.
+@RIGHT_UP
+LUI 0
+LLI 32
+LDI r14
+AND r8, r14
+CMP r13, r0
+LUI @RIGHT_DOWN
+LLI @RIGHT_DOWN
+LDI r12
+JZ
+CMP r7, r0
+LUI @RIGHT_UP_OK
+LLI @RIGHT_UP_OK
+LDI r12
+JG
+LUI @RIGHT_DOWN
+LLI @RIGHT_DOWN
+LDI r12
+JMP
+@RIGHT_UP_OK
+SUB r7, r1
+MOV r7, r13
+
+@RIGHT_DOWN
+LUI 0
+LLI 128
+LDI r14
+AND r8, r14
+CMP r13, r0
+LUI @BALL_MOVE
+LLI @BALL_MOVE
+LDI r12
+JZ
+LUI 0
+LLI 180
+LDI r14
+CMP r7, r14
+LUI @RIGHT_DOWN_OK
+LLI @RIGHT_DOWN_OK
+LDI r12
+JS
+LUI @BALL_MOVE
+LLI @BALL_MOVE
+LDI r12
+JMP
+@RIGHT_DOWN_OK
+ADD r7, r1
+MOV r7, r13
+
+@BALL_MOVE
+// Move horizontally and test the paddle at the reached edge.
+ADD r2, r4
+MOV r2, r13
+LUI 255
+LLI 255
+LDI r14
+CMP r4, r14
+LUI @BALL_LEFT
+LLI @BALL_LEFT
+LDI r12
+JZ
+LUI 0
+LLI 250
+LDI r14
+CMP r2, r14
+LUI @BALL_VERTICAL
+LLI @BALL_VERTICAL
+LDI r12
+JS
+LUI @HIT_RIGHT_CHECK
+LLI @HIT_RIGHT_CHECK
+LDI r12
+JZ
+LUI @BALL_VERTICAL
+LLI @BALL_VERTICAL
+LDI r12
+JMP
+
+@BALL_LEFT
+LUI 0
+LLI 5
+LDI r14
+CMP r2, r14
+LUI @BALL_VERTICAL
+LLI @BALL_VERTICAL
+LDI r12
+JG
+LUI @HIT_LEFT_CHECK
+LLI @HIT_LEFT_CHECK
+LDI r12
+JZ
+
+@BALL_VERTICAL
+// Bounce at the top and bottom edges.
+LUI 255
+LLI 255
+LDI r14
+CMP r5, r14
+LUI @BALL_UP
+LLI @BALL_UP
+LDI r12
+JZ
+LUI 0
+LLI 190
+LDI r14
+CMP r3, r14
+LUI @BALL_Y_STEP
+LLI @BALL_Y_STEP
+LDI r12
+JS
+LUI @BOUNCE_Y
+LLI @BOUNCE_Y
+LDI r12
+JZ
+LUI @BALL_Y_STEP
+LLI @BALL_Y_STEP
+LDI r12
+JMP
+
+@BALL_UP
+LUI 0
+LLI 1
+LDI r14
+CMP r3, r14
+LUI @BALL_Y_STEP
+LLI @BALL_Y_STEP
+LDI r12
+JG
+LUI @BOUNCE_Y
+LLI @BOUNCE_Y
+LDI r12
+JZ
+
+@BALL_Y_STEP
+ADD r3, r5
+MOV r3, r13
+LUI @DRAW
+LLI @DRAW
+LDI r12
+JMP
+
+@BOUNCE_Y
+SUB r0, r5
+MOV r5, r13
+ADD r3, r5
+MOV r3, r13
+LUI @DRAW
+LLI @DRAW
+LDI r12
+JMP
+
+@HIT_RIGHT_CHECK
+CMP r3, r7
+LUI @MISS
+LLI @MISS
+LDI r12
+JS
+LUI 0
+LLI 12
+LDI r11
+ADD r7, r11
+MOV r11, r13
+CMP r3, r11
+LUI @HIT_RIGHT
+LLI @HIT_RIGHT
+LDI r12
+JS
+LUI @MISS
+LLI @MISS
+LDI r12
+JMP
+@HIT_RIGHT
+SUB r0, r4
+MOV r4, r13
+LUI @BALL_VERTICAL
+LLI @BALL_VERTICAL
+LDI r12
+JMP
+
+@HIT_LEFT_CHECK
+CMP r3, r6
+LUI @MISS
+LLI @MISS
+LDI r12
+JS
+LUI 0
+LLI 12
+LDI r11
+ADD r6, r11
+MOV r11, r13
+CMP r3, r11
+LUI @HIT_LEFT
+LLI @HIT_LEFT
+LDI r12
+JS
+LUI @MISS
+LLI @MISS
+LDI r12
+JMP
+@HIT_LEFT
+SUB r0, r4
+MOV r4, r13
+LUI @BALL_VERTICAL
+LLI @BALL_VERTICAL
+LDI r12
+JMP
+
+@MISS
+LUI 0
+LLI 128
+LDI r2
+LUI 0
+LLI 96
+LDI r3
+SUB r0, r4
+MOV r4, r13
+LUI @BALL_VERTICAL
+LLI @BALL_VERTICAL
+LDI r12
+JMP
+
+@DRAW
+// Draw the new left paddle.
+LUI 0
+LLI 4
+LDI r14
+SETX r14
+MOV r9, r6
+LUI 0
+LLI 12
+LDI r10
+@DRAW_LEFT
+SETY r9
+PLOT r1
+ADD r9, r1
+MOV r9, r13
+SUB r10, r1
+MOV r10, r13
+CMP r10, r0
+LUI @DRAW_LEFT
+LLI @DRAW_LEFT
+LDI r12
+JG
+
+// Draw the new right paddle.
+LUI 0
+LLI 251
+LDI r14
+SETX r14
+MOV r9, r7
+LUI 0
+LLI 12
+LDI r10
+@DRAW_RIGHT
+SETY r9
+PLOT r1
+ADD r9, r1
+MOV r9, r13
+SUB r10, r1
+MOV r10, r13
+CMP r10, r0
+LUI @DRAW_RIGHT
+LLI @DRAW_RIGHT
+LDI r12
+JG
+
+SETX r2
+SETY r3
+PLOT r1
+
+// Pace updates to about 60 Hz at the 4 MHz CPU clock.
+LUI 62
+LLI 128
+LDI r11
+LUI @DELAY
+LLI @DELAY
+LDI r12
+@DELAY
+SUB r11, r1
+MOV r11, r13
+CMP r11, r0
+JG
+
+LUI @FRAME
+LLI @FRAME
+LDI r12
+JMP

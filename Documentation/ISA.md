@@ -155,7 +155,11 @@ test `Z`, `G`, `S`, `V`, `VB`, and `KR`, respectively.
 -   **Binary Layout:** `01110 dddd 0000000`
 -   **Syntax:** `LDI r9`
 
-Use `LUI <upper-byte>` followed by `LLI <lower-byte>` to assemble a value, then `LDI <dest>` to copy it. Each immediate is an unsigned 8-bit value (`0`–`255`), supplied as a literal or a constant. For example, `LUI 0x12` followed by `LLI 0x34` and `LDI r9` loads `0x1234` into `r9`.
+Use `LUI <upper-byte>` followed by `LLI <lower-byte>` to assemble a value, then `LDI <dest>` to copy it. Each numeric immediate is an unsigned 8-bit value (`0`–`255`), supplied as a literal or a constant. For example, `LUI 0x12` followed by `LLI 0x34` and `LDI r9` loads `0x1234` into `r9`.
+
+When an immediate is a code label, `LUI @label` loads its upper byte and
+`LLI @label` loads its lower byte. This supports 16-bit code addresses, for
+example `LUI @loop`, `LLI @loop`, and `LDI r12` before a conditional branch.
 
 #### `MOV` (Move Data) — Opcode 22 (`10110`)
 -   **Description:** Copies data contents directly from the `src` register into the `dest` register.

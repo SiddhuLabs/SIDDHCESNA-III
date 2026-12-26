@@ -25,6 +25,9 @@ and register preservation via PUSH/POP instructions.
 * Decimal Range: 65535
 * Size: 1 word
 * Purpose: Hardware port mapped for reading active keyboard input states.
+* Bit 0: W; bit 1: A; bit 2: F; bit 3: D; bit 4: S; bit 5: Up;
+  bit 6: E; bit 7: Down. Bits 8-15 are always 0.
+* The emulator refreshes this word once per CPU cycle.
 
 Architecture Note:
 * The reserved alignment gap is removed.

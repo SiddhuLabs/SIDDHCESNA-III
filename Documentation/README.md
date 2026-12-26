@@ -18,7 +18,7 @@ interactive workflow.
 
 ## Example program
 
-- [Pong source](../Toolchain/Programs/Polished/pong.scesna) — two-player game
+- [Pong source](../Toolchain/Programs/Polished/pong.asm) — two-player game
   using keyboard input and native pixel plotting.
 - [Hardware binaries](../Hardware/Binaries) — ROM and hardware test examples.
 - [Compiled SCESNA Assembler](../Toolchain/Assembler/assembler) and

@@ -2,7 +2,7 @@
 
 The project has two interactive terminal programs:
 
-1. The SCESNA Assembler reads `.scesna` source and displays instruction words.
+1. The SCESNA Assembler reads `.asm` source and displays instruction words.
 2. The emulator asks for a ROM path, loads the program, and then opens its
    Raylib display window.
 
@@ -10,7 +10,7 @@ The assembler and emulator binaries live beside their source:
 
 - SCESNA Assembler: [`Toolchain/Assembler/assembler`](../Toolchain/Assembler/assembler)
 - Emulator: [`Emulator/game`](../Emulator/game)
-- Pong source: [`Toolchain/Programs/Polished/pong.scesna`](../Toolchain/Programs/Polished/pong.scesna)
+- Pong source: [`Toolchain/Programs/Polished/pong.asm`](../Toolchain/Programs/Polished/pong.asm)
 - Pong ROM: [`Hardware/Binaries/pong.hex`](../Hardware/Binaries/pong.hex)
 
 ## Requirements
@@ -47,7 +47,7 @@ From the repository root, start the SCESNA Assembler:
 At its prompt, assemble Pong:
 
 ```text
-assemble Toolchain/Programs/Polished/pong.scesna
+assemble Toolchain/Programs/Polished/pong.asm
 ```
 
 After `assembly successful!`, inspect labels or print the ROM words:

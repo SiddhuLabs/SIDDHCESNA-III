@@ -70,7 +70,7 @@ mask `1` tests `W`; mask `16` tests `S`.
 
 ## Pong drawing cycle
 
-The [Pong program](../Toolchain/Programs/Polished/pong.scesna) keeps the
+The [Pong program](../Toolchain/Programs/Polished/pong.asm) keeps the
 previous object positions in registers, then repeats these operations:
 
 1. Plot black pixels over the old ball and paddle locations.

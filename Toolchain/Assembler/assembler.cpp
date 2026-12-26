@@ -29,7 +29,7 @@ void initial_syntax()
     cout << ANSI_CYAN << "  Commands:                                \n"
          << ANSI_RESET;
     cout << "  " << ANSI_GREEN << "help" << ANSI_RESET << "\n";
-    cout << "  " << ANSI_GREEN << "assemble [filename]" << ANSI_RESET << "\n";
+    cout << "  " << ANSI_GREEN << "assemble [filename.asm]" << ANSI_RESET << "\n";
     cout << "  " << ANSI_GREEN << "view <bin|hex|label>" << ANSI_RESET << "\n";
     cout << "  " << ANSI_GREEN << "exit / quit" << ANSI_RESET << "\n";
     cout << ANSI_CYAN << "===========================================\n"
@@ -40,6 +40,10 @@ void initial_syntax()
 bool fetch_file(const string &filename, vector<string> &filecontent)
 {
     filesystem::path requested_path(filename);
+    if (requested_path.extension().empty())
+    {
+        requested_path += ".asm";
+    }
     ifstream inputfile(requested_path);
     filesystem::path resolved_path = requested_path;
 

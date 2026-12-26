@@ -94,7 +94,7 @@ The terminal shows the SCESNA Assembler commands:
 | Command | Purpose |
 | --- | --- |
 | `help` | Show the command list |
-| `assemble [filename]` | Assemble a `.scesna` source file |
+| `assemble [filename]` | Assemble a `.asm` source file |
 | `view bin` | Print assembled instructions as 16-bit binary words |
 | `view hex` | Print assembled instructions as hexadecimal words |
 | `view label` | Show labels and their instruction addresses |
@@ -103,7 +103,7 @@ The terminal shows the SCESNA Assembler commands:
 For example, enter:
 
 ```text
-assemble Toolchain/Programs/Polished/pong.scesna
+assemble Toolchain/Programs/Polished/pong.asm
 view label
 view hex
 ```
@@ -116,7 +116,7 @@ labels, directives, and programming patterns.
 
 ## Example program: Pong
 
-[Pong's source](Toolchain/Programs/Polished/pong.scesna) demonstrates the
+[Pong's source](Toolchain/Programs/Polished/pong.asm) demonstrates the
 instruction set, memory-mapped keyboard input, and native pixel plotting. It
 draws two paddles, a moving ball, and a center divider on the 256 × 192 screen.
 When the ball passes a paddle, it returns to the center and play continues.
@@ -174,7 +174,7 @@ Start it:
 At the assembler prompt, enter:
 
 ```text
-assemble Toolchain/Programs/Polished/pong.scesna
+assemble Toolchain/Programs/Polished/pong.asm
 ```
 
 Wait for `assembly successful!`, then enter:

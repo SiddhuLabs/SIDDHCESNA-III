@@ -18,6 +18,10 @@ public:
         }
     }
 
+    void set_input(uint16_t addr, uint16_t val) {
+        data[addr] = val;
+    }
+
     uint16_t read_value(uint16_t addr) const {
         if (re) {
             return data[addr];

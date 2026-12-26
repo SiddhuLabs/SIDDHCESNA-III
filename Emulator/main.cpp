@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cstdint>
 #include <fstream>
 #include <iostream>
@@ -16,7 +17,9 @@
 
 const int emulation_screen_width = 256;
 const int emulation_screen_height = 192;
-const int instructions_per_frame = 66666;
+constexpr uint64_t cpu_frequency_hz = 4'000'000;
+constexpr uint64_t nanoseconds_per_second = 1'000'000'000;
+constexpr uint16_t keyboard_address = 0xFFFF;
 
 ALU global_alu;
 Register program_counter;
@@ -34,6 +37,19 @@ uint16_t draw_x = 0;
 uint16_t draw_y = 0;
 std::vector<Color> screen_pixels(
     emulation_screen_width * emulation_screen_height, BLACK);
+
+uint16_t read_keyboard_state() {
+    uint16_t state = 0;
+    if (IsKeyDown(KEY_W)) state |= 1U << 0;
+    if (IsKeyDown(KEY_A)) state |= 1U << 1;
+    if (IsKeyDown(KEY_F)) state |= 1U << 2;
+    if (IsKeyDown(KEY_D)) state |= 1U << 3;
+    if (IsKeyDown(KEY_S)) state |= 1U << 4;
+    if (IsKeyDown(KEY_UP)) state |= 1U << 5;
+    if (IsKeyDown(KEY_E)) state |= 1U << 6;
+    if (IsKeyDown(KEY_DOWN)) state |= 1U << 7;
+    return state;
+}
 
 Register* register_at(uint8_t id) {
     Register* registers[] = {
@@ -126,6 +142,10 @@ bool load_program(const char* path) {
 
     if (input.bad()) {
         std::cerr << "Error reading ROM file: " << path << '\n';
+        return false;
+    }
+    if (address == 0) {
+        std::cerr << "ROM file contains no instructions: " << path << '\n';
         return false;
     }
 
@@ -269,11 +289,30 @@ void reset_emulator() {
 
 int main(int argc, char* argv[]) {
     if (argc > 2) {
-        std::cerr << "Usage: " << argv[0] << " [rom-file]\n";
+        std::cerr << "Usage: " << argv[0] << " [hex-file]\n";
         return 1;
     }
-    if (argc == 2 && !load_program(argv[1])) {
-        return 1;
+    if (argc == 2) {
+        if (!load_program(argv[1])) {
+            return 1;
+        }
+    } else {
+        std::string rom_path;
+        while (true) {
+            std::cout << "Enter path to .hex ROM file: " << std::flush;
+            if (!std::getline(std::cin, rom_path)) {
+                std::cerr << "No ROM file path provided\n";
+                return 1;
+            }
+            if (rom_path.empty()) {
+                std::cerr << "Please enter a ROM file path\n";
+                continue;
+            }
+            if (load_program(rom_path.c_str())) {
+                break;
+            }
+            std::cerr << "Please enter a valid ROM file path\n";
+        }
     }
 
     const int pixel_scaling_factor = 4;
@@ -286,6 +325,10 @@ int main(int argc, char* argv[]) {
         emulation_screen_width, emulation_screen_height, BLACK);
     Texture2D screen_texture = LoadTextureFromImage(screen_image);
     UnloadImage(screen_image);
+
+    using Clock = std::chrono::steady_clock;
+    auto previous_cycle_time = Clock::now();
+    uint64_t fractional_cycle_credit = 0;
 
     while (!WindowShouldClose()) {
         if (IsKeyPressed(KEY_R)) {
@@ -300,7 +343,27 @@ int main(int argc, char* argv[]) {
         const double frame_phase = frame_number - static_cast<int>(frame_number);
         global_flags.Vblank = frame_phase >= 0.9;
 
-        for (int cycle = 0; cycle < instructions_per_frame && !halted; ++cycle) {
+        const uint16_t keyboard_state = read_keyboard_state();
+        const auto now = Clock::now();
+        const auto elapsed_nanoseconds =
+            std::chrono::duration_cast<std::chrono::nanoseconds>(
+                now - previous_cycle_time).count();
+        previous_cycle_time = now;
+
+        const uint64_t cycle_credit =
+            static_cast<uint64_t>(elapsed_nanoseconds) * cpu_frequency_hz +
+            fractional_cycle_credit;
+        const uint64_t cycles_to_run =
+            cycle_credit / nanoseconds_per_second;
+        fractional_cycle_credit =
+            cycle_credit % nanoseconds_per_second;
+
+        for (uint64_t cycle = 0; cycle < cycles_to_run; ++cycle) {
+            data_memory.set_input(keyboard_address, keyboard_state);
+            if (halted) {
+                continue;
+            }
+
             instruction_memory.update_re(true, true);
             const uint16_t instruction =
                 instruction_memory.read_value(program_counter.value);

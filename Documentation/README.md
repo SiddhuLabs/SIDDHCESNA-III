@@ -9,7 +9,7 @@ interactive workflow.
   `Hardware/Binaries`, use the assembler prompt, and load a ROM in the emulator.
 - [Graphics and keyboard input](GraphicsAndInput.md) — display coordinates,
   pixel plotting, keyboard MMIO, and the Pong frame drawing.
-- [Instruction set architecture](ISA.md) — registers, flags, opcodes, and
+- [Instruction set architecture](InstructionSetArchitecture.md) — registers, flags, opcodes, and
   instruction encodings.
 - [Assembly language reference](LanguageDocumentation.md) — syntax, labels,
   directives, and programming patterns.

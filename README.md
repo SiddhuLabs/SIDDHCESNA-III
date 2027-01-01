@@ -200,7 +200,7 @@ cd Emulator
 At its terminal prompt, enter:
 
 ```text
-/home/siddhu/Siddhu/SIDDHU_LABS/SIDDHCESNA-III/Hardware/Binaries/pong.hex
+/...YourPath.../SIDDHCESNA-III/Hardware/Binaries/pong.hex
 ```
 
 After the ROM loads, Raylib opens the display window. Play with **W/S** and
